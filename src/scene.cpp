@@ -80,7 +80,18 @@ void Scene::initDynamic(Layer& l) {
   for (auto& e : l.effects) { if (e->visible.scriptJson) e->visible.script = scripts->create(&l, e.get(), "visible", &e->visible); for (auto& ps : e->passes) for (auto& c : ps.mat.constants) if (c.second.scriptJson) c.second.script = scripts->create(&l, e.get(), c.first, &c.second); }
   for (auto& a : l.animLayers) for (auto& q : {std::pair<const char*, Prop*>{"blend", &a.blend}, {"rate", &a.rate}, {"visible", &a.visible}}) if (q.second->scriptJson) q.second->script = scripts->create(&l, nullptr, q.first, q.second);
 }
-void Scene::setUser(const std::string& k, const Json& v) { Json& j = user[k]; if (j.t != Json::Obj) j = Json(), j.t = Json::Obj; j.set("value", v); }
+bool Scene::parallaxOn() { return parallaxMode == 1 || (parallaxMode != 2 && general["cameraparallax"].cur.truth()); }
+float Scene::parallaxAmount() {
+  float a = general["cameraparallaxamount"].cur.f[0]; if (parallaxMode != 1) return a;
+  // Many wallpapers switch parallax on with an amount of 0, so "on" needs a working default.
+  // Keep the movement small enough that the zoom in updateCamera can still hide the edges.
+  a = parallaxStrength > 0 ? parallaxStrength / 100 : a > 0 ? a : 0.25f; return std::min(a, 0.5f / std::max(0.01f, parallaxInfluence()));
+}
+float Scene::parallaxInfluence() { float i = general["cameraparallaxmouseinfluence"].cur.f[0]; return parallaxMode == 1 && i <= 0 ? 0.5f : i; }
+void Scene::setUser(const std::string& k, const Json& v) {
+  if (k == "wec_parallax") { parallaxMode = (int)v.num(); return; }
+  if (k == "wec_parallaxstrength") { parallaxStrength = std::clamp((float)v.num(), 0.f, 100.f); return; }
+  Json& j = user[k]; if (j.t != Json::Obj) j = Json(), j.t = Json::Obj; j.set("value", v); }
 void Scene::applyUser(bool notify) {
   auto apply = [&](Prop& p) {
     if (p.user.empty()) return; auto it = user.find(p.user); if (it == user.end()) return; const Json& v = it->second["value"]; if (!v) return;
@@ -173,9 +184,9 @@ void Scene::updateTransforms() {
   for (auto& l : layers) go(*l, 0);
 }
 static mat4 parallaxed(Scene& s, Layer& l) {
-  mat4 w = l.world; if (!s.ortho || !s.general["cameraparallax"].cur.truth()) return w;
+  mat4 w = l.world; if (!s.ortho || !s.parallaxOn()) return w;
   Layer* r = &l; while (r->par) r = r->par;
-  float amt = s.general["cameraparallaxamount"].cur.f[0], inf = s.general["cameraparallaxmouseinfluence"].cur.f[0]; vec3 p = r->world.pos();
+  float amt = s.parallaxAmount(), inf = s.parallaxInfluence(); vec3 p = r->world.pos();
   float mx = (0.5f - s.parallaxPos.x) * s.sw * inf, my = (s.parallaxPos.y - 0.5f) * s.sh * inf;
   Value d = r->parallax->cur; float dx = d.f[0], dy = d.n > 1 ? d.f[1] : d.f[0];
   w.m[12] += (p.x - s.sw / 2 + mx) * dx * amt; w.m[13] += (p.y - s.sh / 2 + my) * dy * amt; return w;
@@ -189,6 +200,8 @@ void Scene::updateCamera() {
   }
   float asp = (float)outW / std::max(1, outH);
   if (ortho) {
+    // A wallpaper made without parallax has no spare edges, so when the user turns it on, zoom in just enough to hide them.
+    if (parallaxMode == 1) zoom /= 1 - std::min(0.5f, parallaxAmount() * parallaxInfluence());
     float kx = outW / sw, ky = outH / sh, k = fit == "contain" ? std::min(kx, ky) : std::max(kx, ky); visW = outW / k / zoom; visH = outH / k / zoom; if (fit == "stretch") { visW = sw / zoom; visH = sh / zoom; }
     float unit = sh / 1080 * 10, cx = sw / 2 + shake.x * unit, cy = sh / 2 + shake.y * unit;
     view = mat4::translate({-cx, -cy, 0}); proj = mat4::ortho(-visW / 2, visW / 2, -visH / 2, visH / 2, -5000, 5000); viewProj = proj * view;
@@ -202,7 +215,7 @@ void Scene::updateCamera() {
       if (i + 1 < k.size()) { float t = clampf((float)(pathT - k[i].t) / std::max(1e-4f, k[i + 1].t - k[i].t), 0, 1); t = t * t * (3 - 2 * t); e = lerp3(k[i].eye, k[i + 1].eye, t); c = lerp3(k[i].center, k[i + 1].center, t); u = lerp3(k[i].up, k[i + 1].up, t); z *= lerpf(k[i].zoom, k[i + 1].zoom, t); } else { e = k[i].eye; c = k[i].center; u = k[i].up; z *= k[i].zoom; }
     }
     vec3 f = normalize(c - e), r = normalize(cross(f, u)), up = cross(r, f); float am = 0;
-    if (general["cameraparallax"].cur.truth()) am = general["cameraparallaxamount"].cur.f[0] * general["cameraparallaxmouseinfluence"].cur.f[0] * 0.1f; vec3 off = r * ((parallaxPos.x - 0.5f) * am + shake.x * 0.01f) + up * ((0.5f - parallaxPos.y) * am + shake.y * 0.01f); e += off;
+    if (parallaxOn()) am = parallaxAmount() * parallaxInfluence() * 0.1f; vec3 off = r * ((parallaxPos.x - 0.5f) * am + shake.x * 0.01f) + up * ((0.5f - parallaxPos.y) * am + shake.y * 0.01f); e += off;
     view = mat4::lookAt(e, c, u); proj = mat4::perspective(general["fov"].cur.f[0] * PI / 180 / std::max(0.01f, z), asp, std::max(0.001f, nearZ), std::max(1.f, farZ)); viewProj = proj * view; perspVP = viewProj; perspEye = e; visW = visH = 0;
     general["_eye"].cur = Value::vec(e.x, e.y, e.z);
   }

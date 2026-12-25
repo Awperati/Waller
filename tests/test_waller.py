@@ -42,4 +42,13 @@ class Local(unittest.TestCase):
     def test_preset(self):
         a = local.added_dir(); (a/'base').mkdir(parents=True); (a/'base/project.json').write_text(json.dumps({'title': 'Base', 'type': 'web', 'file': 'i.html', 'general': {'properties': {'c': {'type': 'bool', 'value': False}, 'f': {'type': 'file'}}}})); (a/'pre/files').mkdir(parents=True); (a/'pre/files/x.png').write_text(''); (a/'pre/project.json').write_text(json.dumps({'title': 'Pre', 'dependency': 'base', 'preset': {'c': True, 'f': 'files/x.png', 'gone': 1}}))
         w = library.Library().items['pre']; self.assertEqual(w.type, 'web'); self.assertEqual(w.overrides({}), {'c': True, 'f': str(a/'pre/files/x.png')})
+
+class Parallax(unittest.TestCase):
+    def test_choice_reaches_renderer(self):
+        w = library.Wallpaper('/nowhere', {'title': 'S', 'type': 'scene', 'file': 'scene.json', 'general': {'properties': {}}})
+        self.assertEqual(w.overrides({'wec_parallax': 1, 'wec_parallaxstrength': 40}), {'wec_parallax': 1, 'wec_parallaxstrength': 40})
+    def test_strength_shows_only_when_on(self):
+        c = 'wec_parallax.value == 1'
+        self.assertTrue(library.condition_true(c, {'wec_parallax': {'value': 1}}))
+        for v in (0, 2): self.assertFalse(library.condition_true(c, {'wec_parallax': {'value': v}}))
 if __name__ == '__main__': unittest.main()

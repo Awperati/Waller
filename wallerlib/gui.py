@@ -111,6 +111,9 @@ class Window(QMainWindow):
         for k, t in (('wec_brs', 'Brightness'), ('wec_con', 'Contrast'), ('wec_sa', 'Saturation'), ('wec_hue', 'Hue')):
             if w.type != 'web': self.props[k] = {'type': 'slider', 'min': -100 if k != 'wec_hue' else 0, 'max': 100, 'text': t, 'value': own.get(k, w.preset.get(k) or 0)}
         if w.type == 'video': self.props['rate'] = {'type': 'slider', 'min': 10, 'max': 200, 'text': 'Playback speed', 'value': own.get('rate', 100)}
+        if w.type == 'scene':  # many scenes switch parallax on with no strength, so let the user decide
+            self.props['wec_parallax'] = {'type': 'combo', 'text': 'Mouse parallax', 'options': [{'label': "Wallpaper's own", 'value': 0}, {'label': 'On', 'value': 1}, {'label': 'Off', 'value': 2}], 'value': int(float(own.get('wec_parallax', w.preset.get('wec_parallax')) or 0))}
+            self.props['wec_parallaxstrength'] = {'type': 'slider', 'min': 0, 'max': 100, 'text': 'Parallax strength (0 = automatic)', 'condition': 'wec_parallax.value == 1', 'value': own.get('wec_parallaxstrength', w.preset.get('wec_parallaxstrength') or 0)}
         for k, p in self.props.items():
             if (x := self.editor(k, p)) is None: continue
             t = p.get('type'); text = self.lib.label(w, p.get('text')) or k

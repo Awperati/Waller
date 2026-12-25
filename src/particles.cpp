@@ -209,7 +209,7 @@ void main() {
 void ParticleSystem::drawDef(const PDef& d) {
   std::vector<PSim*> sims; collect(root, &d, sims); size_t total = 0; for (auto* m : sims) total += m->ps.size(); if (!total || d.mats.empty()) return;
   mat4 model; bool world = d.flags & 1; if (!world) model = l.world;
-  if (s.ortho && s.general["cameraparallax"].cur.truth()) { Layer* r = &l; while (r->par) r = r->par; float a = s.general["cameraparallaxamount"].cur.f[0], in = s.general["cameraparallaxmouseinfluence"].cur.f[0]; vec3 p = r->world.pos(); auto& pd = r->parallax->cur; model.m[12] += (p.x - s.sw / 2 + (0.5f - s.parallaxPos.x) * s.sw * in) * pd.f[0] * a; model.m[13] += (p.y - s.sh / 2 + (s.parallaxPos.y - 0.5f) * s.sh * in) * (pd.n > 1 ? pd.f[1] : pd.f[0]) * a; }
+  if (s.ortho && s.parallaxOn()) { Layer* r = &l; while (r->par) r = r->par; float a = s.parallaxAmount(), in = s.parallaxInfluence(); vec3 p = r->world.pos(); auto& pd = r->parallax->cur; model.m[12] += (p.x - s.sw / 2 + (0.5f - s.parallaxPos.x) * s.sw * in) * pd.f[0] * a; model.m[13] += (p.y - s.sh / 2 + (s.parallaxPos.y - 0.5f) * s.sh * in) * (pd.n > 1 ? pd.f[1] : pd.f[0]) * a; }
   bool persp = (d.flags & 4) || l.perspective; Json none; none.t = Json::Obj; none.set("name", Json::of("sprite")); std::vector<Json> rs = d.j["renderer"].a; if (rs.empty()) rs.push_back(none);
   for (auto& r : rs) {
     std::string kind = r["name"].str("sprite"); DrawCtx c = s.sceneCtx(model, persp); c.layer = &l; MatPass& mat = const_cast<PDef&>(d).mats[0]; Combos ex; if (s.ortho && !persp) c.eye = {s.sw / 2, s.sh / 2, 1e6f};

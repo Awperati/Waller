@@ -104,6 +104,10 @@ struct Scene {
   std::unique_ptr<ScriptHost> scripts; AudioData audio; std::map<std::string, Prop> general;
   double time = 0; float dt = 0; uint64_t frame = 0; int outW = 0, outH = 0;
   vec2 mouse{0.5f, 0.5f}, mouseLast{0.5f, 0.5f}, parallaxPos{0.5f, 0.5f}; bool mouseDown = false, mouseWas = false, mouseInside = true;
+  // The user's parallax choice (wec_parallax): 0 keeps the wallpaper's own, 1 turns it on, 2 turns it off.
+  // Strength (wec_parallaxstrength) 1..100 sets the amount up to 1.0, 0 picks one by itself.
+  int parallaxMode = 0; float parallaxStrength = 0;
+  bool parallaxOn(); float parallaxAmount(); float parallaxInfluence();
   bool ortho = true; float sw = 1920, sh = 1080, visW = 1920, visH = 1080; vec3 camEye, camCenter, camUp{0, 1, 0}; float fov = 50, nearZ = 0.01f, farZ = 10000;
   struct CamKey { float t; vec3 eye, center, up; float zoom; }; struct CamPath { float duration; std::vector<CamKey> keys; }; std::vector<CamPath> paths; int pathIdx = 0; double pathT = 0;
   mat4 view, proj, viewProj, perspVP; vec3 perspEye; vec2 shake{0, 0}; bool hdr = false; float volume = 1; bool muted = false; std::string fit = "cover";
