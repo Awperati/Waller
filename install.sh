@@ -12,12 +12,17 @@ if [ "$1" = --uninstall ]; then
   echo "Waller is removed. Your settings and added wallpapers stay in ~/.config/waller and ~/.local/share/waller."; exit
 fi
 # Ready-made programs come with the release download; a source checkout compiles them.
-ready=; if [ -x portable/bin/waller-scene ]; then if portable/bin/waller-scene --mode version >/dev/null 2>&1; then ready=1; else echo "The ready-made program does not run on this system, so it will be compiled instead."; fi; fi
+runs() { portable/bin/waller-scene --mode version >/dev/null 2>&1; }
+ready=; [ -x portable/bin/waller-scene ] && ready=1
 yes=; pip=; for a in "$@"; do case $a in -y) yes=1;; --pip) pip=1;; esac; done
 py=python3; base() { command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null && python3 -c 'import dbus, PIL; from gi.repository import GLib' 2>/dev/null; }
-tools() { [ -n "$ready" ] || { command -v g++ && command -v meson && pkg-config --exists shaderc epoxy; } || flatpak list --runtime --columns=ref | grep -q org.freedesktop.Sdk/; }
+tools() { if [ -n "$ready" ]; then runs; return; fi; { command -v g++ && command -v meson && pkg-config --exists shaderc epoxy; } || flatpak list --runtime --columns=ref | grep -q org.freedesktop.Sdk/; }
 qt() { "$1" -c 'import PySide6.QtWidgets' 2>/dev/null; }
 if ! base || ! tools >/dev/null 2>&1 || ! qt python3; then ./deps.sh ${yes:+-y} $([ -n "$ready" ] || echo --build) || true; fi
+if [ -n "$ready" ] && ! runs; then
+  echo "The ready-made program does not run on this system, so it will be compiled instead:"; portable/bin/waller-scene --mode version 2>&1 | tail -2; ready=
+  tools >/dev/null 2>&1 || ./deps.sh ${yes:+-y} --build || true
+fi
 base || { echo "Python's dbus, gi or Pillow module, or ffmpeg, is still missing. README.md lists what Waller needs." >&2; exit 1; }
 # Some releases do not package Qt for Python. It can come from PyPI, into Waller's own folder.
 if ! qt python3; then

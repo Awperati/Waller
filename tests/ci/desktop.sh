@@ -5,7 +5,7 @@ export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.6 HOME=${HOME:-/root} 
 python3 -c "from PIL import Image; Image.new('RGB', (640, 360), (255, 0, 0)).save('/tmp/red.png')"; mkdir -p tests/ci/out; $w list | grep -q 'red' || $w add /tmp/red.png
 cat > /tmp/in.sh <<X
 sleep 6; mkdir -p ~/.local/share/Steam/steamapps/common/wallpaper_engine; ln -sfn "$PWD/tests/assets" ~/.local/share/Steam/steamapps/common/wallpaper_engine/assets; mkdir -p ~/.local/share/Steam/steamapps
-env | grep -E 'DISPLAY|DESKTOP'; $w monitors; $w option audio_reaction off; $w set red; sleep 8; $w status
+env | grep -E 'DISPLAY|DESKTOP'; time ~/.local/lib/waller/bin/waller-scene --mode outputs; echo "code $?"; $w monitors; $w option audio_reaction off; $w set red; sleep 8; $w status
 case $1 in sway) grim /tmp/shot.png;; gnome) gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval 'global.context.unsafe_mode' || true; gdbus call --session -d org.gnome.Shell.Screenshot -o /org/gnome/Shell/Screenshot -m org.gnome.Shell.Screenshot.Screenshot false false /tmp/shot.png;; xfce) import -window root /tmp/shot.png;; esac
 $w quit; touch /tmp/finished
 X

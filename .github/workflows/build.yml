@@ -24,7 +24,7 @@ jobs:
       - name: Prepare the container
         shell: sh
         run: |
-          if command -v apt-get; then apt-get update -q && apt-get install -y -q dbus
+          if command -v apt-get; then apt-get update -q && apt-get install -y -q dbus gdb
           elif command -v pacman; then pacman -Syu --noconfirm dbus
           elif command -v zypper; then zypper -n ref && zypper -n install --force-resolution diffutils && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
           elif command -v dnf; then dnf install -y -q dbus-daemon tar gzip which
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v5
       - { uses: actions/download-artifact@v6, with: { name: portable, path: dist } }
       - { name: Unpack the download, run: 'mkdir /tmp/w && tar xzf dist/*.tar.gz -C /tmp/w --strip-components=1' }
-      - { name: Install and check, shell: bash, run: 'cd /tmp/w && bash tests/ci/run.sh tests/ci/distro.sh', env: { TITLE: '${{ matrix.image }} ready-made' } }
+      - { name: Install and check, shell: bash, run: 'cd /tmp/w && bash tests/ci/run.sh tests/ci/distro.sh', env: { TITLE: '${{ matrix.image }} ready-made', READY: 1 } }
   desktop:
     needs: portable
     runs-on: ubuntu-latest

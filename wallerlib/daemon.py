@@ -23,12 +23,14 @@ def backend():
     if b in ('plasma', 'layer', 'x11'): return b
     if 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':') and os.environ.get('KDE_SESSION_VERSION', '6') == '6': return 'plasma'
     return 'layer' if any(o.get('kind') == 'layer' for o in outputs()) else 'x11'
-def x11_outputs():
-    try: return json.loads(subprocess.run([find('waller-scene'), '--mode', 'outputs-x11'], capture_output=True, text=True, timeout=5).stdout or '[]')
-    except (OSError, ValueError, subprocess.TimeoutExpired): return []
-def outputs():
-    try: return json.loads(subprocess.run([find('waller-scene'), '--mode', 'outputs'], capture_output=True, text=True, timeout=5).stdout or '[]')
-    except (OSError, ValueError, subprocess.TimeoutExpired): return []
+def ask_outputs(mode):
+    try: r = subprocess.run([find('waller-scene'), '--mode', mode], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as e: print('waller: cannot list the monitors:', e, file=sys.stderr, flush=True); return []
+    if r.returncode: print(f'waller: cannot list the monitors (code {r.returncode}):', r.stderr.strip()[-300:], file=sys.stderr, flush=True)
+    try: return json.loads(r.stdout or '[]')
+    except ValueError: return []
+def x11_outputs(): return ask_outputs('outputs-x11')
+def outputs(): return ask_outputs('outputs')
 
 class Screen:
     def __init__(self, name): self.name = name; self.size = (0, 0); self.serial = 0; self.state = {'kind': 'none'}; self.proc = None; self.waiters = []; self.shown = None; self.fails = 0; self.next = 0; self.since = 0; self.paused = False
