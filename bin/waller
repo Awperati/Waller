@@ -2,4 +2,5 @@
 # Starts Waller from wherever it is installed.
 root=$(dirname "$(dirname "$(readlink -f "$0")")")
 py=python3; [ -x "$root/venv/bin/python" ] && py=$root/venv/bin/python
-PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec "$py" -m wallerlib.cli "$@"
+# Never load code from the folder you happen to be in.
+PYTHONSAFEPATH=1 PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec "$py" -m wallerlib.cli "$@"

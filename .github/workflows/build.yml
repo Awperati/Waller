@@ -65,7 +65,7 @@ jobs:
       - name: Install a desktop and Waller
         run: |
           dnf install -y -q --setopt=install_weak_deps=False dbus-daemon tar gzip which glib2 procps-ng mesa-dri-drivers mesa-libEGL mesa-libGL
-          case ${{ matrix.desktop }} in sway) dnf install -y -q sway grim;; gnome) dnf install -y -q gnome-shell xorg-x11-server-Xwayland;; xfce) dnf install -y -q xfwm4 xorg-x11-server-Xvfb ImageMagick;; esac
+          case ${{ matrix.desktop }} in sway) dnf install -y -q sway grim;; gnome) dnf install -y -q gnome-shell xorg-x11-server-Xwayland python3-dbusmock;; xfce) dnf install -y -q xfwm4 xorg-x11-server-Xvfb ImageMagick;; esac
           mkdir /tmp/w && tar xzf dist/*.tar.gz -C /tmp/w --strip-components=1 && cd /tmp/w && ./install.sh -y
       - { name: Show a wallpaper, run: 'bash tests/ci/run.sh tests/ci/desktop.sh ${{ matrix.desktop }}', env: { TITLE: '${{ matrix.desktop }}' } }
       - { uses: actions/upload-artifact@v5, if: always(), with: { name: 'screen-${{ matrix.desktop }}', path: tests/ci/out/, if-no-files-found: ignore } }

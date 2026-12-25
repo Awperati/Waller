@@ -11,7 +11,7 @@ $w quit; touch /tmp/finished
 X
 case $1 in
 sway) export XDG_CURRENT_DESKTOP=sway; printf 'output * resolution 1280x720\nexec bash /tmp/in.sh >/tmp/in.log 2>&1\n' > /tmp/sway.conf; timeout 60 dbus-run-session sway --unsupported-gpu -c /tmp/sway.conf >/tmp/desk.log 2>&1 & ;;
-gnome) export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland; mkdir -p /run/dbus; dbus-daemon --system --fork || true
+gnome) export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland; mkdir -p /run/dbus; dbus-daemon --system --fork || true; python3 -m dbusmock --system --template logind >/tmp/logind.log 2>&1 & sleep 2
   timeout 90 dbus-run-session bash -c 'gnome-shell --headless --unsafe-mode --virtual-monitor 1280x720 >/tmp/desk.log 2>&1 & sleep 12; export WAYLAND_DISPLAY=wayland-0 DISPLAY=:0; export XAUTHORITY=$(ls -t $XDG_RUNTIME_DIR/.mutter-Xwaylandauth* 2>/dev/null | head -1); bash /tmp/in.sh >/tmp/in.log 2>&1' & ;;
 xfce) export XDG_CURRENT_DESKTOP=XFCE; Xvfb :5 -screen 0 1280x720x24 +extension RANDR >/tmp/x.log 2>&1 & sleep 2; export DISPLAY=:5; timeout 60 dbus-run-session bash -c 'xfwm4 >/tmp/desk.log 2>&1 & bash /tmp/in.sh >/tmp/in.log 2>&1' & ;;
 esac
