@@ -6,8 +6,9 @@ set -e
 cd "$(dirname "$(readlink -f "$0")")"; version=$(grep -oP "version: '\K[^']+" meson.build); name=waller-$version-linux-$(uname -m)
 rm -rf build portable dist; work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 # The shader compiler differs a lot between distributions, so a fixed version goes inside the programs.
-tag=v2026.4 commit=d393a813c9b67c709d37b329203d72beb69d719e
-git -c advice.detachedHead=false clone -q --depth 1 -b $tag https://github.com/google/shaderc "$work/shaderc"; [ "$(git -C "$work/shaderc" rev-parse HEAD)" = $commit ]
+tag=v2026.4 commit=b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc
+git -c advice.detachedHead=false clone -q --depth 1 -b $tag https://github.com/google/shaderc "$work/shaderc"
+[ "$(git -C "$work/shaderc" rev-parse HEAD)" = $commit ] || { echo "shaderc is not the expected version" >&2; exit 1; }
 (cd "$work/shaderc"; python3 utils/git-sync-deps >/dev/null 2>&1
  cmake -G Ninja -S . -B out -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$work/shc" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DSHADERC_SKIP_TESTS=ON -DSHADERC_SKIP_EXAMPLES=ON -DSHADERC_SKIP_COPYRIGHT_CHECK=ON >cmake.log 2>&1 || { tail -30 cmake.log; exit 1; }
  ninja -C out install >ninja.log 2>&1 || { tail -30 ninja.log; exit 1; })
