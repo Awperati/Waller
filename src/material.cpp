@@ -73,7 +73,8 @@ static void readMatPass(const Json& p, MatPass& m) {
   m.shader = p["shader"].str(); m.blending = p["blending"].str(m.blending); m.cull = p["cullmode"].str(m.cull); m.depthtest = p["depthtest"].str(m.depthtest); m.depthwrite = p["depthwrite"].str(m.depthwrite);
   for (auto& c : p["combos"].o) { std::string up = c.first; for (char& ch : up) ch = (char)toupper((unsigned char)ch); m.combos[up] = (int)c.second.num(); }
   for (auto& t : p["textures"].a) m.textures.push_back(t.str());
-  for (auto& t : p["usertextures"].a) (void)t;
+  // A material can let the user replace one of its textures, slot by slot, like an instance can.
+  for (size_t k = 0; k < p["usertextures"].a.size(); k++) { const Json& t = p["usertextures"].a[k]; std::string n = t.t == Json::Obj ? t["name"].str() : t.str(); if (!n.empty()) m.userTextures[std::to_string(k)] = n; }
   for (auto& c : p["constantshadervalues"].o) m.constants[c.first].parse(c.second, Value::num(0));
 }
 bool Scene::loadMaterial(const std::string& path, std::vector<MatPass>& out) {
