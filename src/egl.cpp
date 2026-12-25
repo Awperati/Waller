@@ -7,7 +7,12 @@ static void onGl(GLenum, GLenum type, GLuint, GLenum sev, GLsizei, const GLchar*
   if (sev == GL_DEBUG_SEVERITY_NOTIFICATION) return;
   logf(type == GL_DEBUG_TYPE_ERROR ? 1 : 3, "GL: %s", msg);
 }
+static bool hasDriver() {
+  if (epoxy_has_egl_extension(EGL_NO_DISPLAY, "EGL_EXT_platform_base")) return true;
+  ERR("no graphics driver was found; on most distributions it is in a package called mesa"); return false;
+}
 bool eglInit(EglCtx& c, EGLenum platform, void* native) {
+  if (!hasDriver()) return false;
   c.dpy = platform ? eglGetPlatformDisplayEXT(platform, native, nullptr) : eglGetDisplay((EGLNativeDisplayType)native);
   if (c.dpy == EGL_NO_DISPLAY || !eglInitialize(c.dpy, nullptr, nullptr)) return false;
   eglBindAPI(EGL_OPENGL_API);
@@ -27,6 +32,7 @@ bool eglInit(EglCtx& c, EGLenum platform, void* native) {
   return true;
 }
 bool eglInitOffscreen(EglCtx& c) {
+  if (!hasDriver()) return false;
   // Use the graphics card your monitors are plugged into.
   EGLDeviceEXT devs[16]; EGLint n = 0;
   if (epoxy_has_egl_extension(EGL_NO_DISPLAY, "EGL_EXT_device_enumeration") && eglQueryDevicesEXT(16, devs, &n)) {

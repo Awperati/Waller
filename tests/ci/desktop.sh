@@ -6,7 +6,7 @@ python3 -c "from PIL import Image; Image.new('RGB', (640, 360), (255, 0, 0)).sav
 cat > /tmp/in.sh <<X
 sleep 6; mkdir -p ~/.local/share/Steam/steamapps/common/wallpaper_engine; ln -sfn "$PWD/tests/assets" ~/.local/share/Steam/steamapps/common/wallpaper_engine/assets; mkdir -p ~/.local/share/Steam/steamapps
 env | grep -E 'DISPLAY|DESKTOP'; time ~/.local/lib/waller/bin/waller-scene --mode outputs; echo "code $?"; $w monitors; $w option audio_reaction off; $w set red; sleep 8; $w status
-case $1 in sway) grim /tmp/shot.png;; gnome) gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval 'global.context.unsafe_mode' || true; gdbus call --session -d org.gnome.Shell.Screenshot -o /org/gnome/Shell/Screenshot -m org.gnome.Shell.Screenshot.Screenshot false false /tmp/shot.png;; xfce) import -window root /tmp/shot.png;; esac
+case $1 in sway) grim /tmp/shot.png;; gnome) gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval 'Main.overview.hide()' || true; sleep 3; gdbus call --session -d org.gnome.Shell.Screenshot -o /org/gnome/Shell/Screenshot -m org.gnome.Shell.Screenshot.Screenshot false false /tmp/shot.png;; xfce) import -window root /tmp/shot.png;; esac
 $w quit; touch /tmp/finished
 X
 case $1 in
@@ -19,5 +19,8 @@ for _ in $(seq 85); do [ -e /tmp/finished ] && break; sleep 1; done
 echo "-- desktop"; tail -15 /tmp/desk.log; echo "-- waller"; tail -15 /tmp/daemon.log; echo "-- commands"; cat /tmp/in.log; cp /tmp/shot.png tests/ci/out/$1.png
 python3 - <<'P'
 from PIL import Image
-im = Image.open('/tmp/shot.png').convert('RGB'); w, h = im.size; n = sum(1 for x in range(20) for y in range(20) for r, g, b in [im.getpixel((int((x+.5)*w/20), int((y+.5)*h/20)))] if r > 200 and g < 40 and b < 40); print(im.size, f'{n/4:.0f}% of the screen shows the wallpaper'); raise SystemExit(n < 300)
+im = Image.open('/tmp/shot.png').convert('RGB'); w, h = im.size; n = sum(1 for x in range(20) for y in range(20) for r, g, b in [im.getpixel((int((x+.5)*w/20), int((y+.5)*h/20)))] if r > 200 and g < 40 and b < 40); print(im.size, f'{n/4:.0f}% of the screen shows the wallpaper'); 
+if n < 300:
+    for y in range(9): print(' '.join('%02x%02x%02x' % im.getpixel((int((x+.5)*w/12), int((y+.5)*h/9))) for x in range(12)))
+raise SystemExit(n < 300)
 P

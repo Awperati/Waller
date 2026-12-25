@@ -30,7 +30,7 @@ jobs:
           elif command -v zypper; then zypper -n ref && zypper -n install --force-resolution diffutils && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
           elif command -v dnf; then dnf install -y -q dbus-daemon tar gzip which
           elif command -v apk; then apk add bash dbus coreutils grep
-          elif command -v xbps-install; then xbps-install -Syu xbps && xbps-install -Syu && xbps-install -y bash dbus tar gawk grep; fi
+          elif command -v xbps-install; then xbps-install -Syu xbps && xbps-install -Syu && xbps-install -y bash dbus tar gawk grep mesa-dri; fi
       - uses: actions/checkout@v5
       - { name: Install and check, shell: bash, run: bash tests/ci/run.sh tests/ci/distro.sh, env: { TITLE: '${{ matrix.image }} compiled' } }
   ready-made:

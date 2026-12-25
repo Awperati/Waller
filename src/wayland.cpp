@@ -40,9 +40,15 @@ struct WaylandOutput : Output {
       xs = xdg_wm_base_get_xdg_surface(wm, surf); xdg_surface_add_listener(xs, &xl, this); top = xdg_surface_get_toplevel(xs); xdg_toplevel_add_listener(top, &tl, this); xdg_toplevel_set_title(top, "Waller"); xdg_toplevel_set_app_id(top, "waller");
     }
     if (seat) {
+      // A computer can have no mouse, and one can come and go.
       static const wl_pointer_listener pl = {[](void* d, wl_pointer* p, uint32_t s, wl_surface*, wl_fixed_t x, wl_fixed_t y) { (void)p; (void)s; ((WaylandOutput*)d)->move(x, y); }, [](void* d, wl_pointer*, uint32_t, wl_surface*) { auto& o = *(WaylandOutput*)d; o.down = false; if (o.onMouse) o.onMouse(o.mx, o.my, false, false); }, [](void* d, wl_pointer*, uint32_t, wl_fixed_t x, wl_fixed_t y) { ((WaylandOutput*)d)->move(x, y); },
         [](void* d, wl_pointer*, uint32_t, uint32_t, uint32_t b, uint32_t st) { auto& o = *(WaylandOutput*)d; if (b == 0x110) { o.down = st; if (o.onMouse) o.onMouse(o.mx, o.my, o.down, true); } }, [](void*, wl_pointer*, uint32_t, uint32_t, wl_fixed_t) {}};
-      ptr = wl_seat_get_pointer(seat); wl_pointer_add_listener(ptr, &pl, this);
+      static const wl_seat_listener sl = {[](void* d, wl_seat* st, uint32_t caps) {
+        auto& o = *(WaylandOutput*)d; bool has = caps & WL_SEAT_CAPABILITY_POINTER;
+        if (has && !o.ptr) { o.ptr = wl_seat_get_pointer(st); wl_pointer_add_listener(o.ptr, &pl, d); }
+        else if (!has && o.ptr) { wl_pointer_destroy(o.ptr); o.ptr = nullptr; o.down = false; if (o.onMouse) o.onMouse(o.mx, o.my, false, false); }
+      }, [](void*, wl_seat*, const char*) {}};
+      wl_seat_add_listener(seat, &sl, this);
     }
     wl_surface_commit(surf); while (!ready && !closed && wl_display_dispatch(dpy) >= 0) {} if (!ready) return false;
     win = wl_egl_window_create(surf, w, h); es = eglCreatePlatformWindowSurface(egl.dpy, egl.cfg, win, nullptr); if (es == EGL_NO_SURFACE || !eglMakeCurrent(egl.dpy, es, es, egl.ctx)) { ERR("the window cannot be drawn to"); return false; } eglSwapInterval(egl.dpy, 0); return true;
