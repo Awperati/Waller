@@ -30,7 +30,7 @@ It reads the wallpapers you subscribed to in the Steam Workshop, the ones that c
 
 Waller picks the right way by itself. `WALLER_BACKEND=plasma`, `layer` or `x11` forces one.
 
-- **KDE Plasma 6**: through a Plasma wallpaper type, so icons, widgets and menus keep working.
+- **KDE Plasma 6**: through a Plasma wallpaper type, so icons, widgets and menus keep working. Plasma 5 has not been tried.
 - **Desktops with the layer-shell protocol** (Sway, Hyprland, river, Wayfire and others): on the wallpaper layer. The mouse only reaches the wallpaper where no window covers it, and only the battery rule pauses it. Compositors like these may not start programs by themselves at login, so add `exec ~/.local/bin/waller daemon` to their configuration.
 - **X11 desktops, and GNOME through XWayland**: as a desktop window behind all others. It covers desktop icons drawn by another program. On GNOME, the pause rules only see XWayland windows.
 
@@ -42,7 +42,7 @@ Download the `.tar.gz` from the [latest release](https://github.com/Awperati/Wal
 ./install.sh
 ```
 
-It shows which packages your distribution still needs and asks before installing them. It knows `apt`, `dnf`, `rpm-ostree`, `pacman`, `zypper`, `apk` and `xbps`. The ready-made programs need glibc 2.36 or newer and a 64-bit Intel or AMD processor. On other systems the installer compiles them instead.
+It shows which packages your distribution still needs and asks before installing them. It knows `apt`, `dnf`, `rpm-ostree`, `pacman`, `zypper`, `apk` and `xbps`. The ready-made programs need glibc 2.36 or newer and a 64-bit Intel or AMD processor. On other systems the installer compiles them instead. Compiling does not work on Debian 12, whose shader compiler library is incomplete, so use the download there.
 
 Waller itself goes under `~/.local`, for your user only. Remove it with `./install.sh --uninstall`.
 
