@@ -42,7 +42,7 @@ Download the `.tar.gz` from the [latest release](https://github.com/Awperati/Wal
 ./install.sh
 ```
 
-It shows which packages your distribution still needs and asks before installing them. It knows `apt`, `dnf`, `rpm-ostree`, `pacman`, `zypper`, `apk` and `xbps`. The ready-made programs need glibc 2.36 or newer and a 64-bit Intel or AMD processor. On other systems the installer compiles them instead. Compiling does not work on Debian 12, whose shader compiler library is incomplete, so use the download there.
+It shows which packages your distribution still needs and asks before installing them. It knows `apt`, `dnf`, `rpm-ostree`, `pacman`, `zypper`, `apk` and `xbps`. The ready-made programs need glibc 2.34 or newer and a 64-bit Intel or AMD processor. On other systems the installer compiles them instead. Compiling does not work on Debian 12, whose shader compiler library is incomplete, so use the download there.
 
 Waller itself goes under `~/.local`, for your user only. Remove it with `./install.sh --uninstall`.
 

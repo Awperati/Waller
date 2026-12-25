@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ['debian:12', 'debian:13', 'ubuntu:24.04', 'ubuntu:26.04', 'fedora:latest', 'archlinux:latest', 'opensuse/tumbleweed', 'opensuse/leap:16.0', 'ghcr.io/void-linux/void-glibc-full:latest']
+        image: ['debian:12', 'ubuntu:22.04', 'debian:13', 'ubuntu:24.04', 'ubuntu:26.04', 'fedora:latest', 'archlinux:latest', 'opensuse/tumbleweed', 'opensuse/leap:16.0', 'ghcr.io/void-linux/void-glibc-full:latest']
     steps:
       - name: Prepare the container
         shell: sh
@@ -50,7 +50,7 @@ jobs:
           elif command -v zypper; then zypper -n ref && zypper -n install --force-resolution diffutils && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
           elif command -v dnf; then dnf install -y -q dbus-daemon tar gzip which
           elif command -v apk; then apk add bash dbus coreutils grep
-          elif command -v xbps-install; then xbps-install -Syu xbps && xbps-install -Syu && xbps-install -y bash dbus tar gawk grep; fi
+          elif command -v xbps-install; then xbps-install -Syu xbps && xbps-install -Syu && xbps-install -y bash dbus tar gawk grep mesa-dri; fi
       - uses: actions/checkout@v5
       - { uses: actions/download-artifact@v6, with: { name: portable, path: dist } }
       - { name: Unpack the download, run: 'mkdir /tmp/w && tar xzf dist/*.tar.gz -C /tmp/w --strip-components=1' }

@@ -18,7 +18,16 @@ The installer shows which packages your distribution still needs, and asks befor
 
 Scene wallpapers need your own copy of Wallpaper Engine from Steam. It never has to run.
 
-@TESTED@
+## Where it was tested
+
+| | |
+| --- | --- |
+| This download | Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Fedora, Arch, openSUSE Tumbleweed and Leap 16, Void |
+| Compiled from source | The same, except Debian 12 and Ubuntu 22.04, plus Alpine |
+| Desktops, by an automatic screenshot | Sway, GNOME, Xfce |
+| Desktops, by hand | KDE Plasma 6 |
+
+These tests install Waller in a clean system, draw a picture, open the window and remove Waller again. They run on GitHub's computers, without a real graphics card. Distributions based on these ones use the same packages, but were not tried.
 
 ## Known gaps
 

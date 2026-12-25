@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the ready-made download: programs that run on any distribution with glibc 2.36 or newer.
+# Makes the ready-made download: programs that run on any distribution with glibc 2.34 or newer.
 # Run it on an old distribution (the release uses Debian 12), because newer ones make programs that older ones cannot start.
 # Needs git, cmake and binutils besides what ./deps.sh --build installs.
 set -e
