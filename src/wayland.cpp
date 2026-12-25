@@ -28,7 +28,7 @@ struct WaylandOutput : Output {
     surf = wl_compositor_create_surface(comp); if (vp) view = wp_viewporter_get_viewport(vp, surf);
     if (fsm && view) { static const wp_fractional_scale_v1_listener fl = {[](void* d, wp_fractional_scale_v1*, uint32_t s) { auto& o = *(WaylandOutput*)d; o.scale = s / 120.0; o.resize(); }}; fs = wp_fractional_scale_manager_v1_get_fractional_scale(fsm, surf); wp_fractional_scale_v1_add_listener(fs, &fl, this); }
     if (layer) {
-      if (!shell) { ERR("this desktop has no wallpaper layer. On Plasma use the Waller wallpaper type; GNOME is not supported"); return false; }
+      if (!shell) { ERR("this desktop has no wallpaper layer. On Plasma use the Waller wallpaper type; elsewhere use --mode x11"); return false; }
       wl_output* o = nullptr; if (!want.empty()) { for (auto& x : outs) if (x->name == want) o = x->o; if (!o) { ERR("monitor %s was not found", want.c_str()); return false; } }
       ls = zwlr_layer_shell_v1_get_layer_surface(shell, surf, o, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, "waller"); zwlr_layer_surface_v1_set_anchor(ls, 15); zwlr_layer_surface_v1_set_exclusive_zone(ls, -1); zwlr_layer_surface_v1_set_size(ls, 0, 0);
       static const zwlr_layer_surface_v1_listener ll = {[](void* d, zwlr_layer_surface_v1* l, uint32_t s, uint32_t a, uint32_t b) { auto& o = *(WaylandOutput*)d; zwlr_layer_surface_v1_ack_configure(l, s); if (a && b) { o.lw = (int)a; o.lh = (int)b; } o.ready = true; o.resize(); }, [](void* d, zwlr_layer_surface_v1*) { ((WaylandOutput*)d)->closed = true; }};

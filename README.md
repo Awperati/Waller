@@ -24,28 +24,31 @@ It reads the wallpapers you subscribed to in the Steam Workshop, the ones that c
 - Bloom can look slightly weaker than in Wallpaper Engine.
 - Web wallpapers can be muted, but have no volume control. In Plasma they receive simulated mouse events, so CSS `:hover` styles and scrolling do not react.
 - RGB keyboard lighting, the screensaver and the wallpaper editor are not included.
-- GNOME has no way to show a live wallpaper, so it is not supported.
 - Only AMD graphics have been tested. It needs OpenGL 4.6.
 
 ## Desktops
 
-- **KDE Plasma 6 on Wayland**: through a Plasma wallpaper type, so icons, widgets and menus keep working.
-- **Desktops with the layer-shell protocol** (Sway, Hyprland, river, Wayfire and others): directly on the wallpaper layer. Here the mouse only reaches the wallpaper where no window covers it, and only the battery rule pauses it. This path was tested in KWin, not yet in each of those desktops.
+Waller picks the right way by itself. `WALLER_BACKEND=plasma`, `layer` or `x11` forces one.
+
+- **KDE Plasma 6**: through a Plasma wallpaper type, so icons, widgets and menus keep working.
+- **Desktops with the layer-shell protocol** (Sway, Hyprland, river, Wayfire and others): on the wallpaper layer. The mouse only reaches the wallpaper where no window covers it, and only the battery rule pauses it. Compositors like these may not start programs by themselves at login, so add `exec ~/.local/bin/waller daemon` to their configuration.
+- **X11 desktops, and GNOME through XWayland**: as a desktop window behind all others. It covers desktop icons drawn by another program. On GNOME, the pause rules only see XWayland windows.
 
 ## Install
 
+Download the `.tar.gz` from the [latest release](https://github.com/Awperati/Waller/releases/latest), unpack it, and run this in its folder:
+
 ```bash
-git clone https://github.com/Awperati/waller.git
-```
-```bash
-cd waller && ./install.sh
+./install.sh
 ```
 
-It installs for your user only, under `~/.local`. Remove it with `./install.sh --uninstall`.
+It shows which packages your distribution still needs and asks before installing them. It knows `apt`, `dnf`, `rpm-ostree`, `pacman`, `zypper`, `apk` and `xbps`. The ready-made programs need glibc 2.36 or newer and a 64-bit Intel or AMD processor. On other systems the installer compiles them instead.
+
+Waller itself goes under `~/.local`, for your user only. Remove it with `./install.sh --uninstall`.
 
 You need these at run time: Python 3 with `dbus-python`, `PyGObject`, `Pillow` and `PySide6` (with WebEngine), `ffmpeg`, `libepoxy`, `shaderc`, `lz4`, `libpng`, `libjpeg`, `freetype`, `harfbuzz`, `fontconfig`, PipeWire and `libjavascriptcoregtk-4.1`.
 
-To build you need either
+To build from source you need either
 
 - `g++`, `meson`, `ninja`, `wayland-scanner`, `wayland-protocols` and the development files of the libraries above, or
 - the Flatpak developer kit, which `build.sh` uses by itself when no compiler is found: `flatpak install flathub org.freedesktop.Sdk//26.08`
@@ -109,7 +112,7 @@ Waller has no telemetry. It uses the internet in two cases only: a web wallpaper
 | `wallerlib/` | Background service, command line and picker window, in Python |
 | `plasma/` | Plasma wallpaper type; it receives pictures through PipeWire |
 | `data/` | The JavaScript for web wallpapers and the KWin pointer script |
-| `tests/` | `python3 -m unittest discover tests` |
+| `tests/` | `python3 -m unittest discover tests`, and the checks GitHub runs on each distribution |
 
 `waller-shot`, also built, draws a wallpaper to a PNG without a desktop, which is handy when reporting a wallpaper that looks wrong.
 

@@ -37,5 +37,5 @@ mkdir "$lib/wallerlib"; cp wallerlib/*.py "$lib/wallerlib/"; cp -r data "$lib/da
 ln -sfn "$lib/bin/waller" "$prefix/bin/waller"; cp -r plasma "$share/plasma/wallpapers/org.waller.wallpaper"; cp data/waller.svg "$share/icons/hicolor/scalable/apps/"
 printf '[D-BUS Service]\nName=org.waller.Waller\nExec=%s daemon\n' "$lib/bin/waller" > "$share/dbus-1/services/org.waller.Waller.service"
 printf '[Desktop Entry]\nType=Application\nName=Waller\nComment=Plays Wallpaper Engine wallpapers\nExec=%s window\nIcon=waller\nCategories=Utility;Settings;DesktopSettings;\nKeywords=wallpaper;background;\n' "$lib/bin/waller" > "$share/applications/waller.desktop"
-if [ "$XDG_CURRENT_DESKTOP" != KDE ]; then mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/autostart"; printf '[Desktop Entry]\nType=Application\nName=Waller\nExec=%s daemon\nNotShowIn=KDE;GNOME;\n' "$lib/bin/waller" > "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/waller.desktop"; fi
+if [ "$XDG_CURRENT_DESKTOP" != KDE ]; then mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/autostart"; printf '[Desktop Entry]\nType=Application\nName=Waller\nExec=%s daemon\nNotShowIn=KDE;\n' "$lib/bin/waller" > "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/waller.desktop"; fi
 echo "Waller is installed. Open it from the application menu, or run: $prefix/bin/waller"
