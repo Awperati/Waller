@@ -7,6 +7,9 @@
 #include <unistd.h>
 #include <algorithm>
 #include "output.h"
+#ifndef SPA_DATA_FLAG_MAPPABLE
+#define SPA_DATA_FLAG_MAPPABLE (1u << 3)  // missing before PipeWire 0.3.66
+#endif
 
 struct StreamOutput : Output {
   pw_thread_loop* loop = nullptr; pw_context* ctx = nullptr; pw_core* core = nullptr; pw_stream* st = nullptr; spa_hook hook{}; int fps = 60; uint64_t modifier = 0; bool canDma = false, streaming = false, dma = false; uint32_t node = 0; int planes = 1; std::string name;
