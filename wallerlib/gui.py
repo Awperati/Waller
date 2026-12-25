@@ -24,7 +24,7 @@ class Window(QMainWindow):
         super().__init__(); self.setWindowTitle('Waller'); self.resize(1180, 760); self.setAcceptDrops(True); self.cl = Client(); self.st = self.cl.state(); self.w = None; self.jobs = []
         top = QHBoxLayout(); self.search = QLineEdit(placeholderText='Search'); self.search.textChanged.connect(self.filter); self.kind = QComboBox(); self.kind.addItems(['All', 'Scene', 'Video', 'Web', 'Added by me']); self.kind.currentTextChanged.connect(self.filter)
         self.mon = QComboBox(); self.mon.addItem('All monitors', '*')
-        for o in outputs(): self.mon.addItem(f"{o['name']}  {o['w']}×{o['h']}", o['name'])
+        for o in self.st['monitors'] or outputs(): self.mon.addItem(f"{o['name']}  {o['w']}×{o['h']}", o['name'])
         add = QToolButton(text='Add your own', popupMode=QToolButton.InstantPopup); m = QMenu(add); m.addAction('Files…', self.add_files); m.addAction('Folder…', self.add_folder); m.addAction('Watch a folder…', self.watch); add.setMenu(m)
         ws = QPushButton('Open Workshop'); ws.clicked.connect(lambda: subprocess.Popen(['xdg-open', 'steam://url/SteamWorkshopPage/431960'])); ref = QPushButton('Refresh'); ref.clicked.connect(self.reload)
         for x in (self.search, self.kind, self.mon, add, ws, ref): top.addWidget(x)

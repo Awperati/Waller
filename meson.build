@@ -1,6 +1,6 @@
 project('waller', ['cpp', 'c'], version: '0.1.0', default_options: ['cpp_std=c++20', 'buildtype=release', 'warning_level=1', 'b_ndebug=false'])
 deps = []
-foreach d : ['epoxy', 'egl', 'shaderc', 'liblz4', 'libpng', 'libjpeg', 'freetype2', 'harfbuzz', 'fontconfig', 'wayland-client', 'wayland-egl', 'libpulse-simple', 'dbus-1', 'libpipewire-0.3', 'gbm', 'libdrm', 'threads', 'dl']
+foreach d : ['x11', 'xrandr', 'epoxy', 'egl', 'shaderc', 'liblz4', 'libpng', 'libjpeg', 'freetype2', 'harfbuzz', 'fontconfig', 'wayland-client', 'wayland-egl', 'libpulse-simple', 'libpipewire-0.3', 'threads', 'dl']
   deps += dependency(d)
 endforeach
 common = static_library('common', 'src/util.cpp', 'src/vfs.cpp', 'src/texture.cpp', 'src/shader.cpp', 'src/egl.cpp', dependencies: deps)
@@ -15,4 +15,4 @@ foreach p : [['xdg-shell', wp / 'stable/xdg-shell/xdg-shell.xml'], ['viewporter'
   protos += custom_target(p[0] + '-h', input: p[1], output: p[0] + '-client.h', command: [scanner, 'client-header', '@INPUT@', '@OUTPUT@'])
   protos += custom_target(p[0] + '-c', input: p[1], output: p[0] + '-protocol.c', command: [scanner, 'private-code', '@INPUT@', '@OUTPUT@'])
 endforeach
-executable('waller-scene', 'src/main.cpp', 'src/wayland.cpp', 'src/stream.cpp', protos, link_with: [scene, common], dependencies: deps, install: true)
+executable('waller-scene', 'src/main.cpp', 'src/wayland.cpp', 'src/stream.cpp', 'src/x11.cpp', protos, link_with: [scene, common], dependencies: deps, install: true)

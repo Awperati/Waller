@@ -35,7 +35,8 @@ def run(cmd, a):
     if cmd == 'daemon': from .daemon import main as m; return m()
     if cmd == 'workshop': return subprocess.run(['xdg-open', 'steam://url/SteamWorkshopPage/431960']).returncode
     if cmd == 'monitors':
-        for o in outputs(): print(f"{o['name']}\t{o['w']}x{o['h']}")
+        from .daemon import backend, x11_outputs
+        for o in x11_outputs() if backend() == 'x11' else outputs(): print(f"{o['name']}\t{o['w']}x{o['h']}")
         return
     if cmd == 'add':
         for x in a.path:

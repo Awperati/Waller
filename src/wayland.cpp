@@ -41,7 +41,7 @@ struct WaylandOutput : Output {
     }
     if (seat) {
       static const wl_pointer_listener pl = {[](void* d, wl_pointer* p, uint32_t s, wl_surface*, wl_fixed_t x, wl_fixed_t y) { (void)p; (void)s; ((WaylandOutput*)d)->move(x, y); }, [](void* d, wl_pointer*, uint32_t, wl_surface*) { auto& o = *(WaylandOutput*)d; o.down = false; if (o.onMouse) o.onMouse(o.mx, o.my, false, false); }, [](void* d, wl_pointer*, uint32_t, wl_fixed_t x, wl_fixed_t y) { ((WaylandOutput*)d)->move(x, y); },
-        [](void* d, wl_pointer*, uint32_t, uint32_t, uint32_t b, uint32_t st) { auto& o = *(WaylandOutput*)d; if (b == 0x110) { o.down = st; if (o.onMouse) o.onMouse(o.mx, o.my, o.down, true); } }, [](void*, wl_pointer*, uint32_t, uint32_t, wl_fixed_t) {}, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+        [](void* d, wl_pointer*, uint32_t, uint32_t, uint32_t b, uint32_t st) { auto& o = *(WaylandOutput*)d; if (b == 0x110) { o.down = st; if (o.onMouse) o.onMouse(o.mx, o.my, o.down, true); } }, [](void*, wl_pointer*, uint32_t, uint32_t, wl_fixed_t) {}};
       ptr = wl_seat_get_pointer(seat); wl_pointer_add_listener(ptr, &pl, this);
     }
     wl_surface_commit(surf); while (!ready && !closed && wl_display_dispatch(dpy) >= 0) {} if (!ready) return false;
@@ -59,11 +59,11 @@ struct WaylandOutput : Output {
 };
 std::unique_ptr<Output> makeWayland(bool layer, const std::string& o, int w, int h) { auto r = std::make_unique<WaylandOutput>(); if (!r->init(layer, o, w, h)) return nullptr; return r; }
 std::string listOutputs() {
-  struct O { std::string name; int w = 0, h = 0, x = 0, y = 0, scale = 1; wl_output* o = nullptr; }; struct S { std::vector<std::unique_ptr<O>> v; } st;
+  struct O { std::string name; int w = 0, h = 0, x = 0, y = 0, scale = 1; wl_output* o = nullptr; }; struct S { std::vector<std::unique_ptr<O>> v; bool layer = false; } st;
   wl_display* d = wl_display_connect(nullptr); if (!d) return "[]";
   static const wl_output_listener ol = {[](void* p, wl_output*, int x, int y, int, int, int, const char*, const char*, int) { ((O*)p)->x = x; ((O*)p)->y = y; }, [](void* p, wl_output*, uint32_t f, int w, int h, int) { if (f & 1) { ((O*)p)->w = w; ((O*)p)->h = h; } }, [](void*, wl_output*) {}, [](void* p, wl_output*, int s) { ((O*)p)->scale = s; }, [](void* p, wl_output*, const char* n) { ((O*)p)->name = n; }, [](void*, wl_output*, const char*) {}};
-  static const wl_registry_listener rl = {[](void* p, wl_registry* r, uint32_t n, const char* i, uint32_t v) { if (std::string(i) == "wl_output" && v >= 4) { auto o = std::make_unique<O>(); o->o = (wl_output*)wl_registry_bind(r, n, &wl_output_interface, 4); wl_output_add_listener(o->o, &ol, o.get()); ((S*)p)->v.push_back(std::move(o)); } }, [](void*, wl_registry*, uint32_t) {}};
+  static const wl_registry_listener rl = {[](void* p, wl_registry* r, uint32_t n, const char* i, uint32_t v) { if (std::string(i) == "zwlr_layer_shell_v1") ((S*)p)->layer = true; if (std::string(i) == "wl_output" && v >= 4) { auto o = std::make_unique<O>(); o->o = (wl_output*)wl_registry_bind(r, n, &wl_output_interface, 4); wl_output_add_listener(o->o, &ol, o.get()); ((S*)p)->v.push_back(std::move(o)); } }, [](void*, wl_registry*, uint32_t) {}};
   wl_registry* r = wl_display_get_registry(d); wl_registry_add_listener(r, &rl, &st); wl_display_roundtrip(d); wl_display_roundtrip(d); std::string s = "[";
-  for (auto& o : st.v) s += (s.size() > 1 ? "," : "") + ("{\"name\":\"" + o->name + "\",\"w\":" + std::to_string(o->w) + ",\"h\":" + std::to_string(o->h) + ",\"x\":" + std::to_string(o->x) + ",\"y\":" + std::to_string(o->y) + "}");
+  for (auto& o : st.v) s += (s.size() > 1 ? "," : "") + ("{\"name\":\"" + o->name + "\",\"w\":" + std::to_string(o->w) + ",\"h\":" + std::to_string(o->h) + ",\"x\":" + std::to_string(o->x) + ",\"y\":" + std::to_string(o->y) + ",\"kind\":\"" + (st.layer ? "layer" : "wayland") + "\"}");
   wl_display_disconnect(d); return s + "]";
 }

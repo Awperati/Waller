@@ -30,9 +30,11 @@ int main(int c, char** v) {
   for (int i = 1; i < c; i++) { std::string a = v[i]; auto n = [&]() -> std::string { return i + 1 < c ? v[++i] : ""; }; if (a == "--assets") assets = n(); else if (a == "--mode") mode = n(); else if (a == "--output") out = n(); else if (a == "--props") props = n(); else if (a == "--fit") fit = n(); else if (a == "--name") name = n(); else if (a == "--size") sscanf(n().c_str(), "%dx%d", &w, &h); else if (a == "--fps") fps = std::clamp(atoi(n().c_str()), 1, 500); else if (a == "--volume") volume = (float)atof(n().c_str()); else if (a == "--muted") muted = true; else if (a == "--no-audio-reaction") reactive = false; else if (a == "--seconds") seconds = atoi(n().c_str()); else if (a == "--follow") follow = true; else if (a == "-v") g_logLevel = 3; else if (a[0] != '-') dir = a; else { ERR("unknown option %s", a.c_str()); return 2; } }
   struct sigaction sa{}; sa.sa_handler = [](int) { g_stop = 1; }; sigaction(SIGINT, &sa, nullptr); sigaction(SIGTERM, &sa, nullptr); signal(SIGPIPE, SIG_IGN); fcntl(0, F_SETFL, O_NONBLOCK);
   if (mode == "audio") { AudioTap tap; float l[64], r[64]; while (!g_stop) { usleep(33000); tap.read(l, r); std::string s = "["; char b[16]; for (int i = 0; i < 128; i++) { snprintf(b, sizeof b, "%s%.3f", i ? "," : "", i < 64 ? l[i] : r[i - 64]); s += b; } s += "]\n"; if (write(1, s.data(), s.size()) < 0) break; } return 0; }
-  if (mode == "outputs") { say(listOutputs()); return 0; }
+  if (mode == "version") { say("0.1.0"); return 0; }
+  if (mode == "outputs-x11") { say(listX11()); return 0; }
+  if (mode == "outputs") { std::string l = listOutputs(); say(l == "[]" ? listX11() : l); return 0; }
   if (dir.empty()) { ERR("usage: waller-scene [options] WALLPAPER_FOLDER"); return 2; }
-  auto o = mode == "stream" ? makeStream(name, w, h, fps) : makeWayland(mode == "layer", out, w, h); if (!o) return 1;
+  auto o = mode == "stream" ? makeStream(name, w, h, fps) : mode == "x11" ? makeX11(out) : makeWayland(mode == "layer", out, w, h); if (!o) return 1;
   std::string pj; readFile(dir + "/project.json", pj); Json project = Json::parse(pj); std::string type = lower(project["type"].str("scene")), file = dir + "/" + project["file"].str();
   Look look; std::unique_ptr<Scene> scene; std::unique_ptr<VideoSource> video; std::unique_ptr<SoundPlayer> sound; Fbo vfb, frame; Finish fin; int loops = 0; std::unique_ptr<AudioTap> tap; float align = 0.5f; (void)align;
   auto setProp = [&](const std::string& k, const Json& val) { float x = (float)val.num(); if (k == "wec_brs") look.brightness = x / 100; else if (k == "wec_con") look.contrast = x / 100; else if (k == "wec_sa") look.saturation = x / 100; else if (k == "wec_hue") look.hue = x / 100; else if (k == "rate" && video) video->rate = std::max(0.05f, x / 100); else if (scene) scene->setUser(k, val); };
@@ -43,7 +45,7 @@ int main(int c, char** v) {
   if (scene) { if (!scene->load(dir, assets)) return 1; std::string all = scene->root.dump(); if (reactive && (project["general"]["supportsaudioprocessing"].truth() || all.find("registerAudioBuffers") != std::string::npos || all.find("audioprocessing") != std::string::npos || all.find("AUDIOPROCESSING") != std::string::npos || scene->root["general"]["supportsaudioprocessing"].truth())) tap = std::make_unique<AudioTap>(); }
   o->onMouse = [&](float x, float y, bool d, bool in) { if (scene) { scene->setMouse(x, y, d); scene->mouseInside = in; } };
   if (o->nodeId()) say("{\"node\":" + std::to_string(o->nodeId()) + "}");
-  std::string inbuf; bool paused = false; double last = nowSec(), next = last, begin = last, stat = last; int frames = 0; double busy = 0; MediaState media; bool eof = false;
+  std::string inbuf; bool paused = false; double last = nowSec(), next = last, begin = last, stat = last; int frames = 0; double busy = 0; MediaState media; bool eof = false; int covered = 0;
   auto command = [&](const std::string& line) {
     Json j = Json::parse(line); if (j.t != Json::Obj) return;
     if (j["mouse"].t == Json::Arr && scene) { auto& m = j["mouse"]; float x = (float)m[0].num(), y = (float)m[1].num(); scene->mouseInside = x >= 0 && y >= 0 && x <= 1 && y <= 1; scene->setMouse(x, y, m[2].truth()); }
@@ -59,6 +61,7 @@ int main(int c, char** v) {
   };
   while (!g_stop && !o->closed) {
     o->dispatch(); char b[65536]; ssize_t n; while (!eof && (n = read(0, b, sizeof b)) >= 0) { if (!n) { eof = true; if (follow) g_stop = 1; break; } inbuf.append(b, (size_t)n); } size_t e; while ((e = inbuf.find('\n')) != std::string::npos) { std::string l = inbuf.substr(0, e); inbuf.erase(0, e + 1); command(l); }
+    if (int k = o->covered(); k != covered) { covered = k; say("{\"covered\":" + std::to_string(k) + "}"); }
     double now = nowSec(); if (seconds && now - begin > seconds) break; bool idle = paused || !o->wants(); if (sound) sound->setVolume(muted ? 0 : volume, !paused);
     if (idle || now < next) { double wait = idle ? 0.02 : next - now; if (idle) next = now; pollfd p[2] = {{o->fd(), POLLIN, 0}, {eof ? -1 : 0, POLLIN, 0}}; timespec ts{0, (long)(std::min(wait, 0.05) * 1e9)}; ppoll(p, 2, &ts, nullptr); if (idle && now - last > 0.5) last = now; continue; }
     next = std::max(next + 1.0 / fps, now - 0.1); double dt = std::min(now - last, 0.1); last = now;

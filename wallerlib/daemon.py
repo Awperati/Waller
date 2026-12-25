@@ -17,8 +17,15 @@ def find(name):
         if p.exists(): return str(p)
     return name
 def file_url(p): return 'file://' + urllib.parse.quote(str(p))
-def plasma():
-    b = os.environ.get('WALLER_BACKEND'); return b == 'plasma' if b else 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
+def backend():
+    """How wallpapers reach the screen: plasma, layer (wlroots, KWin), x11 (X11, and GNOME through XWayland)."""
+    b = os.environ.get('WALLER_BACKEND')
+    if b in ('plasma', 'layer', 'x11'): return b
+    if 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':') and os.environ.get('KDE_SESSION_VERSION', '6') == '6': return 'plasma'
+    return 'layer' if any(o.get('kind') == 'layer' for o in outputs()) else 'x11'
+def x11_outputs():
+    try: return json.loads(subprocess.run([find('waller-scene'), '--mode', 'outputs-x11'], capture_output=True, text=True, timeout=5).stdout or '[]')
+    except (OSError, ValueError, subprocess.TimeoutExpired): return []
 def outputs():
     try: return json.loads(subprocess.run([find('waller-scene'), '--mode', 'outputs'], capture_output=True, text=True, timeout=5).stdout or '[]')
     except (OSError, ValueError, subprocess.TimeoutExpired): return []
@@ -30,7 +37,7 @@ class Service(dbus.service.Object):
     def __init__(self, bus, loop):
         super().__init__(bus, PATH); self.bus, self.loop = bus, loop; self.file = config_dir()/'config.json'; c = read_json(self.file); self.cfg = c if isinstance(c, dict) else {}
         self.cfg.setdefault('screens', {}); self.cfg.setdefault('properties', {}); self.opt = DEFAULTS | self.cfg.get('options', {}); self.cfg['options'] = self.opt
-        self.lib = Library(self.opt['folders']); self.screens = {}; self.covered = {}; self.user_paused = self.battery = False; self.kde = plasma(); self.clients = []; self.audio = None; self.kwin = False
+        self.lib = Library(self.opt['folders']); self.screens = {}; self.covered = {}; self.user_paused = self.battery = False; self.backend = backend(); self.kde = self.backend == 'plasma'; self.clients = []; self.audio = None; self.kwin = False
         self.token = secrets.token_urlsafe(16); self.media = Media(bus, self.media_changed); self.web()
         if self.kde: bus.watch_name_owner('org.kde.KWin', lambda o: self.kwin_script() if o else setattr(self, 'kwin', False))
         GLib.timeout_add_seconds(5, self.tick); self.apply()
@@ -117,7 +124,7 @@ class Service(dbus.service.Object):
         if w.type == 'web':
             page = file_url(w.base/w.file); st = {'kind': 'web', 'page': page, 'bridge': self.bridge(w, s), 'muted': bool(self.opt['muted'] or not self.opt['volume'])}
             if self.kde: self.set_state(s, st)
-            else: s.proc = subprocess.Popen([sys.executable, '-m', 'wallerlib.webview', '--output', s.name], cwd=ROOT, stdin=subprocess.PIPE); self.tell(s, st); self.watch(s, s.proc)
+            else: s.proc = subprocess.Popen([sys.executable, '-m', 'wallerlib.webview', '--output', s.name, *(['--x11'] if self.backend == 'x11' else [])], cwd=ROOT, stdin=subprocess.PIPE); self.tell(s, st); self.watch(s, s.proc)
             return
         if w.type not in ('scene', 'video'): self.set_state(s, {'kind': 'none'}); return
         if w.type == 'scene' and not self.lib.assets: print('Wallpaper Engine is not installed in Steam, and scenes need its shared files.', file=sys.stderr); self.set_state(s, {'kind': 'none'}); return
@@ -125,12 +132,15 @@ class Service(dbus.service.Object):
         if self.opt['muted']: a.append('--muted')
         if not self.opt['audio_reaction']: a.append('--no-audio-reaction')
         if os.environ.get('WALLER_VERBOSE'): a.append('-v')
-        a += ['--mode', 'stream', '--name', f'waller-{s.name}', '--size', '%dx%d' % s.size] if self.kde else ['--mode', 'layer', '--output', s.name]
+        a += ['--mode', 'stream', '--name', f'waller-{s.name}', '--size', '%dx%d' % s.size] if self.kde else ['--mode', self.backend, '--output', s.name]
         s.proc = p = subprocess.Popen(a+[str(w.base)], stdin=subprocess.PIPE, stdout=subprocess.PIPE); self.watch(s, p); s.paused = False
-        def line():
-            t = p.stdout.readline()
-            if t.startswith(b'{"node"'): GLib.idle_add(lambda: s.proc is p and self.set_state(s, {'kind': 'stream', 'node': json.loads(t)['node']}) and False)
-        if self.kde: threading.Thread(target=line, daemon=True).start()
+        def said(o):
+            if s.proc is p and 'node' in o and self.kde: self.set_state(s, {'kind': 'stream', 'node': o['node']})
+            if s.proc is p and 'covered' in o: self.covered[s.name] = o['covered']; self.pause_check()
+            return False
+        def lines():
+            for t in p.stdout: GLib.idle_add(said, json.loads(t))
+        threading.Thread(target=lines, daemon=True).start()
         self.tell(s, {'media': self.media.state}) if self.media.state else None; self.pause_check()
     def watch(self, s, p):
         def gone(pid, status, *a):
@@ -144,9 +154,10 @@ class Service(dbus.service.Object):
         if s.proc and s.proc.stdin:
             try: s.proc.stdin.write((json.dumps(obj)+'\n').encode()); s.proc.stdin.flush()
             except OSError: pass
+    def monitors(self): return x11_outputs() if self.backend == 'x11' else outputs()
     def apply(self):
         if not self.kde:
-            now = {o['name']: o for o in outputs()}
+            now = {o['name']: o for o in self.monitors()}
             for n in now: self.screens.setdefault(n, Screen(n))
             for n in [n for n in self.screens if n not in now]: self.stop_proc(self.screens.pop(n))
         for s in self.screens.values(): self.show(s)
@@ -177,7 +188,7 @@ class Service(dbus.service.Object):
             if not pl or not pl.get('items') or self.cfg.get('stopped'): continue
             c.setdefault('_next', now + pl.get('minutes', 30)*60)
             if now >= c['_next']: self.advance(n)
-        if not self.kde and {o['name'] for o in outputs()} != set(self.screens): self.apply()
+        if not self.kde and {o['name'] for o in self.monitors()} != set(self.screens): self.apply()
         return True
     def advance(self, n):
         c = self.cfg['screens'][n]; pl = c['playlist']; l = [i for i in pl['items'] if i in self.lib.items]; cur = c.get('wallpaper')
@@ -280,7 +291,7 @@ class Service(dbus.service.Object):
     def Stop(self, stopped): self.cfg['stopped'] = bool(stopped); self.store(); self.apply()
     @dbus.service.method(NAME, in_signature='', out_signature='s')
     def State(self):
-        return json.dumps({'options': self.opt, 'screens': {n: {k: v for k, v in c.items() if k != '_next'} for n, c in self.cfg['screens'].items()}, 'properties': self.cfg['properties'], 'stopped': bool(self.cfg.get('stopped')), 'paused': self.user_paused, 'plasma': self.kde, 'running': {n: {'kind': s.state.get('kind') if self.kde else ('window' if s.proc else 'none'), 'wallpaper': s.shown[0] if s.shown else None, 'paused': s.paused, 'size': s.size} for n, s in self.screens.items()}})
+        return json.dumps({'options': self.opt, 'screens': {n: {k: v for k, v in c.items() if k != '_next'} for n, c in self.cfg['screens'].items()}, 'properties': self.cfg['properties'], 'stopped': bool(self.cfg.get('stopped')), 'paused': self.user_paused, 'plasma': self.kde, 'backend': self.backend, 'monitors': [] if self.kde else self.monitors(), 'running': {n: {'kind': s.state.get('kind') if self.kde else ('window' if s.proc else 'none'), 'wallpaper': s.shown[0] if s.shown else None, 'paused': s.paused, 'size': s.size} for n, s in self.screens.items()}})
     @dbus.service.method(NAME, in_signature='', out_signature='')
     def OpenWindow(self): subprocess.Popen([sys.executable, '-m', 'wallerlib.gui'], cwd=ROOT, start_new_session=True)
     @dbus.service.method(NAME, in_signature='', out_signature='')

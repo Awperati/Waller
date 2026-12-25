@@ -2,3 +2,6 @@ build/
 build.log
 __pycache__/
 *.pyc
+portable/
+dist/
+tests/ci/out/
