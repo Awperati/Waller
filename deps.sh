@@ -11,7 +11,7 @@ case $pm in
 apt) try() { root apt-get install -y --no-install-recommends "$@"; }
   need="ffmpeg python3 python3-dbus python3-gi python3-pil"
   nice="python3-venv libnss3 libxcb-cursor0 libxkbcommon-x11-0 python3-pyside6.qtwidgets python3-pyside6.qtqml python3-pyside6.qtquick python3-pyside6.qtwebenginequick qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtwebengine qml6-module-org-kde-layershell qt6-wayland libjavascriptcoregtk-4.1-0 libepoxy0 libpipewire-0.3-0 libpulse0 libxrandr2 libegl1 libwayland-egl1"
-  dev="g++ meson ninja-build pkg-config wayland-protocols libwayland-dev libwayland-bin libepoxy-dev libegl-dev libshaderc-dev liblz4-dev libpng-dev libjpeg-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxrandr-dev";;
+  dev="g++ meson ninja-build pkg-config wayland-protocols libwayland-dev libwayland-bin libepoxy-dev libegl-dev libshaderc-dev glslang-dev spirv-tools liblz4-dev libpng-dev libjpeg-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxrandr-dev";;
 dnf|ostree) if [ $pm = dnf ]; then try() { root dnf install -y --setopt=install_weak_deps=False "$@"; }; else try() { root rpm-ostree install --idempotent --allow-inactive "$@"; }; fi
   need="python3 python3-dbus python3-gobject-base python3-pillow"; have ffmpeg || need="$need ffmpeg-free"
   nice="python3-pyside6 qt6-qtwebengine layer-shell-qt javascriptcoregtk4.1 libepoxy pipewire-libs pulseaudio-libs libXrandr"
@@ -22,7 +22,7 @@ pacman) try() { root pacman -S --needed --noconfirm "$@"; }
   dev="gcc meson pkgconf wayland wayland-protocols libepoxy shaderc lz4 libpng libjpeg-turbo freetype2 harfbuzz fontconfig libpulse pipewire libx11 libxrandr mesa";;
 zypper) try() { root zypper --non-interactive install --no-recommends "$@"; }
   need="ffmpeg python3 python3-dbus-python python3-gobject python3-Pillow"
-  nice="python3-pyside6 qt6-webenginequick-imports layer-shell-qt6-imports libjavascriptcoregtk-4_1-0 libepoxy0 libpipewire-0_3-0 libpulse0 libXrandr2"
+  nice="python3-pyside6 qt6-webengine-imports layer-shell-qt6-imports libjavascriptcoregtk-4_1-0 libepoxy0 libpipewire-0_3-0 libpulse0 libXrandr2"
   dev="gcc-c++ meson ninja wayland-devel wayland-protocols-devel libepoxy-devel Mesa-libEGL-devel shaderc-devel liblz4-devel libpng16-devel libjpeg8-devel freetype2-devel harfbuzz-devel fontconfig-devel libpulse-devel pipewire-devel libX11-devel libXrandr-devel";;
 apk) try() { root apk add "$@"; }
   need="ffmpeg python3 py3-dbus py3-gobject3 py3-pillow"

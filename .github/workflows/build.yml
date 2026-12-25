@@ -9,10 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - { name: Install what is needed, run: apt-get update -q && ./deps.sh -y --build && apt-get install -y -q binutils, shell: bash }
       - { name: Make the download, run: bash tests/ci/run.sh package.sh, env: { TITLE: portable } }
-      - { uses: actions/upload-artifact@v4, with: { name: portable, path: dist/ } }
+      - { uses: actions/upload-artifact@v5, with: { name: portable, path: dist/ } }
   compiled:
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
@@ -26,11 +26,11 @@ jobs:
         run: |
           if command -v apt-get; then apt-get update -q && apt-get install -y -q dbus
           elif command -v pacman; then pacman -Syu --noconfirm dbus
-          elif command -v zypper; then zypper -n ref && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
+          elif command -v zypper; then zypper -n ref && zypper -n install --force-resolution diffutils && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
           elif command -v dnf; then dnf install -y -q dbus-daemon tar gzip which
           elif command -v apk; then apk add bash dbus coreutils grep
           elif command -v xbps-install; then xbps-install -Syu xbps && xbps-install -Syu && xbps-install -y bash dbus tar gawk grep; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - { name: Install and check, shell: bash, run: bash tests/ci/run.sh tests/ci/distro.sh, env: { TITLE: '${{ matrix.image }} compiled' } }
   ready-made:
     needs: portable
@@ -46,12 +46,12 @@ jobs:
         run: |
           if command -v apt-get; then apt-get update -q && apt-get install -y -q dbus
           elif command -v pacman; then pacman -Syu --noconfirm dbus
-          elif command -v zypper; then zypper -n ref && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
+          elif command -v zypper; then zypper -n ref && zypper -n install --force-resolution diffutils && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
           elif command -v dnf; then dnf install -y -q dbus-daemon tar gzip which
           elif command -v apk; then apk add bash dbus coreutils grep
           elif command -v xbps-install; then xbps-install -Syu xbps && xbps-install -Syu && xbps-install -y bash dbus tar gawk grep; fi
-      - uses: actions/checkout@v4
-      - { uses: actions/download-artifact@v4, with: { name: portable, path: dist } }
+      - uses: actions/checkout@v5
+      - { uses: actions/download-artifact@v6, with: { name: portable, path: dist } }
       - { name: Unpack the download, run: 'mkdir /tmp/w && tar xzf dist/*.tar.gz -C /tmp/w --strip-components=1' }
       - { name: Install and check, shell: bash, run: 'cd /tmp/w && bash tests/ci/run.sh tests/ci/distro.sh', env: { TITLE: '${{ matrix.image }} ready-made' } }
   desktop:
@@ -60,21 +60,21 @@ jobs:
     container: { image: 'fedora:latest', options: --privileged }
     strategy: { fail-fast: false, matrix: { desktop: [sway, gnome, xfce] } }
     steps:
-      - uses: actions/checkout@v4
-      - { uses: actions/download-artifact@v4, with: { name: portable, path: dist } }
+      - uses: actions/checkout@v5
+      - { uses: actions/download-artifact@v6, with: { name: portable, path: dist } }
       - name: Install a desktop and Waller
         run: |
           dnf install -y -q --setopt=install_weak_deps=False dbus-daemon tar gzip which glib2 procps-ng mesa-dri-drivers mesa-libEGL mesa-libGL
           case ${{ matrix.desktop }} in sway) dnf install -y -q sway grim;; gnome) dnf install -y -q gnome-shell xorg-x11-server-Xwayland;; xfce) dnf install -y -q xfwm4 xorg-x11-server-Xvfb ImageMagick;; esac
           mkdir /tmp/w && tar xzf dist/*.tar.gz -C /tmp/w --strip-components=1 && cd /tmp/w && ./install.sh -y
       - { name: Show a wallpaper, run: 'bash tests/ci/run.sh tests/ci/desktop.sh ${{ matrix.desktop }}', env: { TITLE: '${{ matrix.desktop }}' } }
-      - { uses: actions/upload-artifact@v4, if: always(), with: { name: 'screen-${{ matrix.desktop }}', path: tests/ci/out/, if-no-files-found: ignore } }
+      - { uses: actions/upload-artifact@v5, if: always(), with: { name: 'screen-${{ matrix.desktop }}', path: tests/ci/out/, if-no-files-found: ignore } }
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [portable, compiled, ready-made, desktop]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
-      - uses: actions/checkout@v4
-      - { uses: actions/download-artifact@v4, with: { name: portable, path: dist } }
+      - uses: actions/checkout@v5
+      - { uses: actions/download-artifact@v6, with: { name: portable, path: dist } }
       - { name: Publish, run: 'gh release create "$GITHUB_REF_NAME" dist/* --title "Waller ${GITHUB_REF_NAME#v}" --notes-file RELEASE.md --verify-tag', env: { GH_TOKEN: '${{ github.token }}' } }

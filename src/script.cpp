@@ -103,7 +103,7 @@ static Val callv(Ctx c, Val f, std::initializer_list<Val> a, const char* what) {
 static Val fnOf(Ctx c, const char* n) { Val f = JSObjectGetProperty(c, JSContextGetGlobalObject(c), Str(n).s, nullptr); if (f && JSValueGetType(c, f) == 5) { JSValueProtect(c, f); return f; } return nullptr; }
 
 ScriptHost::ScriptHost(Scene& sc) : s(sc) {
-  if (!loadJsc()) return; self = this; ctx_ = JSGlobalContextCreate(nullptr); const char* xd = getenv("XDG_DATA_HOME"); const char* wd = getenv("WALLER_DATA"); storagePath = wd ? std::string(wd) + "/storage/" + s.workshopId + ".json" : std::string(xd && *xd ? xd : std::string(getenv("HOME") ? getenv("HOME") : ".") + "/.local/share") + "/waller/storage/" + s.workshopId + ".json";
+  if (s.vfs.text("scripts/jsclasses/baseclasses.js").empty() || !loadJsc()) return; self = this; ctx_ = JSGlobalContextCreate(nullptr); const char* xd = getenv("XDG_DATA_HOME"); const char* wd = getenv("WALLER_DATA"); storagePath = wd ? std::string(wd) + "/storage/" + s.workshopId + ".json" : std::string(xd && *xd ? xd : std::string(getenv("HOME") ? getenv("HOME") : ".") + "/.local/share") + "/waller/storage/" + s.workshopId + ".json";
   Str nm("__native"); JSObjectSetProperty(ctx_, JSContextGetGlobalObject(ctx_), nm.s, JSObjectMakeFunctionWithCallback(ctx_, nm.s, (void*)native), 0, nullptr);
   std::string base = s.vfs.text("scripts/jsclasses/baseclasses.js"); eval(base + "\n;Object.assign(this,{" "Vec2,Vec3});if(typeof Vec4!=='undefined')this.Vec4=Vec4;if(typeof Mat3!=='undefined')this.Mat3=Mat3;if(typeof Mat4!=='undefined')this.Mat4=Mat4;");
   // Library modules become plain objects.

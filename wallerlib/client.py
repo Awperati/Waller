@@ -9,7 +9,11 @@ PLUGIN = 'org.waller.wallpaper'
 
 class Client:
     def __init__(self, start=True):
-        self.bus = dbus.SessionBus()
+        self.running, self.o = False, None
+        try: self.bus = dbus.SessionBus()
+        except dbus.DBusException:
+            if start: raise
+            return  # no desktop session, for example over ssh: there is no service to tell
         if start and not self.bus.name_has_owner(NAME):
             log = open(os.environ.get('WALLER_LOG') or os.devnull, 'a'); subprocess.Popen([sys.executable, '-m', 'wallerlib.daemon'], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
             for _ in range(100):

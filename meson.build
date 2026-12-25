@@ -1,8 +1,18 @@
 project('waller', ['cpp', 'c'], version: '0.1.0', default_options: ['cpp_std=c++20', 'buildtype=release', 'warning_level=1', 'b_ndebug=false'])
 deps = []
-foreach d : ['x11', 'xrandr', 'epoxy', 'egl', 'shaderc', 'liblz4', 'libpng', 'libjpeg', 'freetype2', 'harfbuzz', 'fontconfig', 'wayland-client', 'wayland-egl', 'libpulse-simple', 'libpipewire-0.3', 'threads', 'dl']
+foreach d : ['x11', 'xrandr', 'epoxy', 'egl', 'liblz4', 'libpng', 'libjpeg', 'freetype2', 'harfbuzz', 'fontconfig', 'wayland-client', 'wayland-egl', 'libpulse-simple', 'libpipewire-0.3', 'threads', 'dl']
   deps += dependency(d)
 endforeach
+cpp = meson.get_compiler('cpp')
+add_project_arguments('-Wno-misleading-indentation', language: 'cpp')
+# Debian 12's libshaderc.so leaves out the libraries it needs itself.
+shaderc = [dependency('shaderc')]
+if not cpp.links('#include <shaderc/shaderc.h>\nint main() { return shaderc_compiler_initialize() == nullptr; }', dependencies: shaderc, name: 'shaderc works alone')
+  foreach l : ['glslang', 'MachineIndependent', 'GenericCodeGen', 'OSDependent', 'OGLCompiler', 'HLSL', 'SPIRV', 'SPIRV-Tools-opt', 'SPIRV-Tools']
+    shaderc += cpp.find_library(l, required: false)
+  endforeach
+endif
+deps += shaderc
 common = static_library('common', 'src/util.cpp', 'src/vfs.cpp', 'src/texture.cpp', 'src/shader.cpp', 'src/egl.cpp', dependencies: deps)
 executable('waller-shadertest', 'src/shadertest.cpp', link_with: common, dependencies: deps)
 scene = static_library('scene', 'src/scene.cpp', 'src/material.cpp', 'src/model.cpp', 'src/particles.cpp', 'src/text.cpp', 'src/script.cpp', 'src/sound.cpp', dependencies: deps)
