@@ -11,7 +11,7 @@ case $pm in
 apt) try() { root apt-get install -y --no-install-recommends "$@"; }
   need="ffmpeg python3 python3-dbus python3-gi python3-pil"
   nice="python3-venv libnss3 libxcb-cursor0 libxkbcommon-x11-0 python3-pyside6.qtwidgets python3-pyside6.qtqml python3-pyside6.qtquick python3-pyside6.qtwebenginequick qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtwebengine qml6-module-org-kde-layershell qt6-wayland libjavascriptcoregtk-4.1-0 libepoxy0 libpipewire-0.3-0 libpulse0 libxrandr2 libegl1 libwayland-egl1 liblz4-1 libpng16-16 libfreetype6 libharfbuzz0b libfontconfig1 libx11-6"
-  dev="g++ meson ninja-build pkg-config wayland-protocols libwayland-dev libwayland-bin libepoxy-dev libegl-dev libshaderc-dev glslang-dev spirv-tools liblz4-dev libpng-dev libjpeg-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxrandr-dev";;
+  dev="g++ meson ninja-build pkg-config wayland-protocols libwayland-dev libwayland-bin libepoxy-dev libegl-dev libshaderc-dev liblz4-dev libpng-dev libjpeg-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxrandr-dev";;
 dnf|ostree) if [ $pm = dnf ]; then try() { root dnf install -y --setopt=install_weak_deps=False "$@"; }; else try() { root rpm-ostree install --idempotent --allow-inactive "$@"; }; fi
   need="python3 python3-dbus python3-gobject-base python3-pillow"; have ffmpeg || need="$need ffmpeg-free"
   nice="python3-pyside6 qt6-qtwebengine layer-shell-qt javascriptcoregtk4.1 libepoxy pipewire-libs pulseaudio-libs libXrandr lz4-libs libpng freetype harfbuzz fontconfig libwayland-egl mesa-libEGL"

@@ -1,0 +1,1 @@
+option('own_shaderc', type: 'feature', value: 'disabled', description: 'Link the static shaderc_combined library, as the release download does')

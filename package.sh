@@ -1,14 +1,23 @@
 #!/bin/bash
 # Makes the ready-made download: programs that run on any distribution with glibc 2.36 or newer.
 # Run it on an old distribution (the release uses Debian 12), because newer ones make programs that older ones cannot start.
+# Needs git, cmake and binutils besides what ./deps.sh --build installs.
 set -e
 cd "$(dirname "$(readlink -f "$0")")"; version=$(grep -oP "version: '\K[^']+" meson.build); name=waller-$version-linux-$(uname -m)
-rm -rf build portable dist; export LDFLAGS='-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib'; ./build.sh
-mkdir -p portable/bin portable/lib dist; for p in waller-scene waller-shot; do strip -o portable/bin/$p build/$p; done
-# Bring only the libraries whose versions differ between distributions; the rest must match the desktop.
-ldd build/waller-scene | awk '$3 ~ /^\// {print $3}' | grep -E '/lib(shaderc|glslang|SPIRV|HLSL|OSDependent|MachineIndependent|GenericCodeGen|jpeg)' | while read -r l; do cp -L "$l" portable/lib/; done
-mkdir -p portable/lib/licenses; for p in libshaderc1 glslang-tools spirv-tools libjpeg62-turbo; do [ -f /usr/share/doc/$p/copyright ] && cp /usr/share/doc/$p/copyright portable/lib/licenses/$p.txt || true; done
+rm -rf build portable dist; work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+# The shader compiler differs a lot between distributions, so a fixed version goes inside the programs.
+tag=v2026.4 commit=d393a813c9b67c709d37b329203d72beb69d719e
+git -c advice.detachedHead=false clone -q --depth 1 -b $tag https://github.com/google/shaderc "$work/shaderc"; [ "$(git -C "$work/shaderc" rev-parse HEAD)" = $commit ]
+(cd "$work/shaderc"; python3 utils/git-sync-deps >/dev/null 2>&1
+ cmake -G Ninja -S . -B out -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$work/shc" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DSHADERC_SKIP_TESTS=ON -DSHADERC_SKIP_EXAMPLES=ON -DSHADERC_SKIP_COPYRIGHT_CHECK=ON >cmake.log 2>&1 || { tail -30 cmake.log; exit 1; }
+ ninja -C out install >ninja.log 2>&1 || { tail -30 ninja.log; exit 1; })
+export PKG_CONFIG_PATH="$work/shc/lib/pkgconfig" MESON_ARGS=-Down_shaderc=enabled LDFLAGS='-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib'; ./build.sh
+mkdir -p portable/bin portable/lib/licenses dist; for p in waller-scene waller-shot; do strip -o portable/bin/$p build/$p; done
+# libjpeg has two incompatible versions in use, so it comes along. The rest must match the desktop.
+cp -L "$(ldd build/waller-scene | awk '/libjpeg/ {print $3}')" portable/lib/; cp /usr/share/doc/libjpeg62-turbo/copyright portable/lib/licenses/libjpeg-turbo.txt
+cp "$work/shaderc/LICENSE" portable/lib/licenses/shaderc.txt; cp "$work/shaderc/third_party/glslang/LICENSE.txt" portable/lib/licenses/glslang.txt; cp "$work/shaderc/third_party/spirv-tools/LICENSE" portable/lib/licenses/spirv-tools.txt
 readelf -d portable/bin/waller-scene | grep -q 'RPATH.*ORIGIN' || { echo "the library path was not set" >&2; exit 1; }
+if readelf -d portable/bin/* | grep -q shaderc; then echo "shaderc was not built in" >&2; exit 1; fi
 echo "needs at least: $(objdump -T portable/bin/* portable/lib/*.so* | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"; ls portable/lib
-tar czf dist/$name.tar.gz --transform "s,^,waller-$version/," README.md LICENSE install.sh deps.sh build.sh package.sh meson.build bin data plasma proto src tests wallerlib portable
+tar czf dist/$name.tar.gz --transform "s,^,waller-$version/," README.md LICENSE install.sh deps.sh build.sh package.sh meson.build meson_options.txt bin data plasma proto src tests wallerlib portable
 (cd dist && sha256sum *.tar.gz > SHA256SUMS && cat SHA256SUMS)

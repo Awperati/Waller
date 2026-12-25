@@ -17,7 +17,7 @@ def palette(im):
 class Media:
     def __init__(self, bus, changed):
         self.bus, self.changed = bus, changed; self.owners = {}; self.props = {}; self.state = {}; self.art_key = None; self.thumb = ''; self.data_url = ''; self.colors = []; self.active = None
-        bus.add_signal_receiver(self.owner, 'NameOwnerChanged', 'org.freedesktop.DBus', arg0namespace='org.mpris.MediaPlayer2')
+        bus.add_signal_receiver(self.owner, 'NameOwnerChanged', 'org.freedesktop.DBus')
         bus.add_signal_receiver(self.update, 'PropertiesChanged', 'org.freedesktop.DBus.Properties', path='/org/mpris/MediaPlayer2', sender_keyword='sender')
         bus.add_signal_receiver(self.seeked, 'Seeked', P+'Player', path='/org/mpris/MediaPlayer2', sender_keyword='sender')
         for n in bus.list_names():
@@ -29,6 +29,7 @@ class Media:
         def got(p): self.props[name] = dict(p); self.publish()
         o.GetAll(P+'Player', reply_handler=got, error_handler=lambda e: None, timeout=5)
     def owner(self, name, old, new):
+        if not name.startswith(P): return
         if old: self.owners.pop(str(old), None); self.props.pop(str(name), None); self.publish()
         if new: self.fetch(str(name))
     def update(self, iface, ch, inv, sender=None):

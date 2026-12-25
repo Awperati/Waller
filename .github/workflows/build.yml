@@ -10,7 +10,7 @@ jobs:
     container: debian:12
     steps:
       - uses: actions/checkout@v5
-      - { name: Install what is needed, run: apt-get update -q && ./deps.sh -y --build && apt-get install -y -q binutils, shell: bash }
+      - { name: Install what is needed, run: apt-get update -q && ./deps.sh -y --build && apt-get install -y -q binutils cmake git ca-certificates, shell: bash }
       - { name: Make the download, run: bash tests/ci/run.sh package.sh, env: { TITLE: portable } }
       - { uses: actions/upload-artifact@v5, with: { name: portable, path: dist/ } }
   compiled:
@@ -19,12 +19,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ['debian:12', 'debian:13', 'ubuntu:24.04', 'ubuntu:26.04', 'fedora:latest', 'archlinux:latest', 'opensuse/tumbleweed', 'opensuse/leap:16.0', 'alpine:latest', 'ghcr.io/void-linux/void-glibc-full:latest']
+        image: ['debian:13', 'ubuntu:24.04', 'ubuntu:26.04', 'fedora:latest', 'archlinux:latest', 'opensuse/tumbleweed', 'opensuse/leap:16.0', 'alpine:latest', 'ghcr.io/void-linux/void-glibc-full:latest']
     steps:
       - name: Prepare the container
         shell: sh
         run: |
-          if command -v apt-get; then apt-get update -q && apt-get install -y -q dbus gdb
+          if command -v apt-get; then apt-get update -q && apt-get install -y -q dbus
           elif command -v pacman; then pacman -Syu --noconfirm dbus
           elif command -v zypper; then zypper -n ref && zypper -n install --force-resolution diffutils && zypper -n install tar gzip dbus-1 dbus-1-daemon gawk
           elif command -v dnf; then dnf install -y -q dbus-daemon tar gzip which

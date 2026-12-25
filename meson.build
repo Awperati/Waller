@@ -5,12 +5,12 @@ foreach d : ['x11', 'xrandr', 'epoxy', 'egl', 'liblz4', 'libpng', 'libjpeg', 'fr
 endforeach
 cpp = meson.get_compiler('cpp')
 add_project_arguments('-Wno-misleading-indentation', language: 'cpp')
-# Debian 12's libshaderc.so leaves out the libraries it needs itself.
-shaderc = [dependency('shaderc')]
-if not cpp.links('#include <shaderc/shaderc.h>\nint main() { return shaderc_compiler_initialize() == nullptr; }', dependencies: shaderc, name: 'shaderc works alone')
-  foreach l : ['glslang', 'MachineIndependent', 'GenericCodeGen', 'OSDependent', 'OGLCompiler', 'HLSL', 'SPIRV', 'SPIRV-Tools-opt', 'SPIRV-Tools']
-    shaderc += cpp.find_library(l, required: false)
-  endforeach
+shaderc = dependency('shaderc_combined', required: get_option('own_shaderc'), static: true)
+if not shaderc.found()
+  shaderc = dependency('shaderc')
+  if not cpp.links('#include <shaderc/shaderc.h>\nint main() { return shaderc_compiler_initialize() == nullptr; }', dependencies: shaderc, name: 'shaderc works alone')
+    error('The shaderc library of this distribution is incomplete (known on Debian 12). Use the ready-made download instead.')
+  endif
 endif
 deps += shaderc
 common = static_library('common', 'src/util.cpp', 'src/vfs.cpp', 'src/texture.cpp', 'src/shader.cpp', 'src/egl.cpp', dependencies: deps)
