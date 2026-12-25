@@ -51,4 +51,34 @@ class Parallax(unittest.TestCase):
         c = 'wec_parallax.value == 1'
         self.assertTrue(library.condition_true(c, {'wec_parallax': {'value': 1}}))
         for v in (0, 2): self.assertFalse(library.condition_true(c, {'wec_parallax': {'value': v}}))
+
+class Steam(unittest.TestCase):
+    """The Discover page's Steam side, without Steam: the result layout, the SDK copy and the item states."""
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory(); self.d = Path(self.t.name); self.addCleanup(self.t.cleanup)
+        m = mock.patch.dict(os.environ, {'WALLER_DATA': str(self.d/'data')}); m.start(); self.addCleanup(m.stop); os.environ.pop('WALLER_STEAM_API', None)
+    def test_details(self):
+        from wallerlib import steam
+        raw = bytearray(steam.DETAILS); struct.pack_into('<Qi', raw, 0, 3328776422, 1); raw[24:24+9] = b'Neon City'; raw[153:153+24] = b'[b]Rain[/b] and\r\n[url=x]neon[/url]'
+        raw[8183:8183+27] = b'Scene,Wallpaper,Everyone,4K'; struct.pack_into('<IIf', raw, 9748, 90, 10, 0.9); struct.pack_into('<Q', raw, 9764, 48617453)
+        it = steam.parse_details(bytes(raw))
+        self.assertEqual((it['id'], it['ok'], it['title'], it['type'], it['rating'], it['up'], it['size']), ('3328776422', True, 'Neon City', 'Scene', 'Everyone', 90, 48617453))
+        self.assertEqual(it['description'], 'Rain and\nneon'); raw[8180] = 1; self.assertFalse(steam.parse_details(bytes(raw))['ok'])
+    def test_states(self):
+        from wallerlib import steam
+        self.assertEqual(steam.state_of(steam.SUBSCRIBED | steam.INSTALLED), {'subscribed': True, 'installed': True, 'downloading': False, 'progress': 0})
+        s = steam.state_of(steam.SUBSCRIBED | steam.DOWNLOADING, 25, 100); self.assertEqual((s['installed'], s['downloading'], s['progress']), (False, True, 0.25))
+        self.assertFalse(steam.state_of(steam.INSTALLED | steam.NEEDS_UPDATE)['installed'])
+    def test_sdk_copy(self):
+        from wallerlib import steam
+        self.assertIsNone(steam.lib_path()); z = self.d/'steamworks_sdk.zip'
+        with zipfile.ZipFile(z, 'w') as f: f.writestr('sdk/redistributable_bin/linux64/libsteam_api.so', b'\x7fELF fake'); f.writestr('sdk/redistributable_bin/win64/steam_api64.dll', b'MZ')
+        out = steam.install_sdk(z); self.assertEqual(out, steam.lib_path()); self.assertEqual(out.read_bytes(), b'\x7fELF fake'); self.assertTrue(os.access(out, os.X_OK))
+        with zipfile.ZipFile(self.d/'other.zip', 'w') as f: f.writestr('readme.txt', 'no')
+        with self.assertRaises(ValueError): steam.install_sdk(self.d/'other.zip')
+        (self.d/'notes.txt').write_text('no')
+        with self.assertRaises(ValueError): steam.install_sdk(self.d/'notes.txt')
+    def test_no_library_says_so(self):
+        from wallerlib import steam
+        import io; out = io.StringIO(); steam.serve(io.StringIO(''), out); self.assertEqual(json.loads(out.getvalue()), {'event': 'nolib'})
 if __name__ == '__main__': unittest.main()

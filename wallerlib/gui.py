@@ -26,7 +26,7 @@ class Window(QMainWindow):
         self.mon = QComboBox(); self.mon.addItem('All monitors', '*')
         for o in self.st['monitors'] or outputs(): self.mon.addItem(f"{o['name']}  {o['w']}×{o['h']}", o['name'])
         add = QToolButton(text='Add your own', popupMode=QToolButton.InstantPopup); m = QMenu(add); m.addAction('Files…', self.add_files); m.addAction('Folder…', self.add_folder); m.addAction('Watch a folder…', self.watch); add.setMenu(m)
-        ws = QPushButton('Open Workshop'); ws.clicked.connect(lambda: subprocess.Popen(['xdg-open', 'steam://url/SteamWorkshopPage/431960'])); ref = QPushButton('Refresh'); ref.clicked.connect(self.reload)
+        ws = QPushButton('Discover'); ws.setToolTip('Browse the Workshop and subscribe to wallpapers'); ws.clicked.connect(self.discover); self.disc = None; ref = QPushButton('Refresh'); ref.clicked.connect(self.reload)
         for x in (self.search, self.kind, self.mon, add, ws, ref): top.addWidget(x)
         top.setStretch(0, 1)
         self.list = QListWidget(viewMode=QListWidget.IconMode, iconSize=QSize(192, 108), gridSize=QSize(212, 156), resizeMode=QListWidget.Adjust, movement=QListWidget.Static, wordWrap=True, uniformItemSizes=True, selectionMode=QAbstractItemView.ExtendedSelection)
@@ -67,6 +67,10 @@ class Window(QMainWindow):
         for n in range(self.list.count()):
             i = self.list.item(n); w = self.lib.items[i.data(Qt.UserRole)]; i.setHidden(t not in w.title.lower() or not (k == 'All' or (k == 'Added by me' and w.mine) or w.type == k.lower()))
     def reload(self): self.guard(self.cl.Reload); self.fill(self.w.id if self.w else None)
+    def discover(self):
+        from .discover import Discover
+        if not self.disc: self.disc = Discover(self); self.disc.changed.connect(lambda _: self.reload()); self.disc.finished.connect(lambda _: (setattr(self, 'disc', None), QTimer.singleShot(4000, self.reload)))   # Steam deletes unsubscribed files once Discover lets go
+        self.disc.show(); self.disc.raise_(); self.disc.activateWindow()
     def select(self, i):
         self.w = self.lib.items.get(i.data(Qt.UserRole)) if i else None
         if self.w: self.title.setText(self.w.title); self.info.setText(self.w.missing or f"{self.w.type.capitalize()} wallpaper"); self.go.setEnabled(not self.w.missing); self.form()

@@ -23,6 +23,7 @@ def main():
     c('option', 'show or change general options', A('name', nargs='?', choices=[k for k in DEFAULTS if k != 'folders']), A('value', nargs='?'))
     c('add', 'copy your own video, picture, web page, scene.pkg, zip or folder into Waller', A('path', nargs='+'), A('--title')); c('remove', 'move a wallpaper you added to the trash', W)
     c('folder', 'watch a folder of your own files without copying them', A('action', choices=['add', 'remove', 'list']), A('path', nargs='?')); c('workshop', 'open the Wallpaper Engine Workshop in Steam')
+    c('steam-sdk', "copy libsteam_api.so out of Valve's Steamworks SDK, for the Discover page", A('path', help='the SDK zip or folder'))
     c('preview', 'try a wallpaper in a window', W, A('--size', default='1280x720')); c('quit', 'end the background service'); c('daemon', 'run the background service here (started automatically)')
     a = p.parse_args(); cmd = a.cmd or 'window'
     try: return run(cmd, a)
@@ -34,6 +35,7 @@ def run(cmd, a):
     if cmd == 'window': from .gui import main as m; return m()
     if cmd == 'daemon': from .daemon import main as m; return m()
     if cmd == 'workshop': return subprocess.run(['xdg-open', 'steam://url/SteamWorkshopPage/431960']).returncode
+    if cmd == 'steam-sdk': from .steam import install_sdk; print(f'Copied it to {install_sdk(a.path)}. Discover can talk to Steam now.'); return
     if cmd == 'monitors':
         from .daemon import backend, x11_outputs
         for o in x11_outputs() if backend() == 'x11' else outputs(): print(f"{o['name']}\t{o['w']}x{o['h']}")
