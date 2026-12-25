@@ -76,7 +76,25 @@ waller stop
 
 ## Wallpapers from the Workshop
 
-Install Wallpaper Engine in Steam (turn on Steam Play for it; it never has to run) and subscribe to wallpapers. **Open Workshop** in the window, or `waller workshop`, takes you there. Waller finds them in every Steam library, and reads `scene.pkg` packages directly.
+Install Wallpaper Engine in Steam (turn on Steam Play for it; it never has to run) and subscribe to wallpapers. Waller finds them in every Steam library, and reads `scene.pkg` packages directly.
+
+### Discover
+
+**Discover** in the window browses the Workshop and subscribes without opening Steam. You can search, sort by trending, popularity, date or rating, and pick scenes, videos or web wallpapers. A wallpaper appears in your list as soon as Steam has downloaded it.
+
+Discover talks to the Steam client the way Wallpaper Engine does, through Valve's `libsteam_api.so`. Waller may not include that file. Download the Steamworks SDK from [partner.steamgames.com/downloads](https://partner.steamgames.com/downloads) (free, with your Steam account), then choose its zip in Discover, or run:
+
+```bash
+waller steam-sdk ~/Downloads/steamworks_sdk_165.zip
+```
+
+While Discover is open:
+
+- Steam must be running, and your account must own Wallpaper Engine.
+- Steam shows you as playing Wallpaper Engine. That ends when you close Discover.
+- Steam deletes the files of a wallpaper you unsubscribe from after you close Discover.
+
+Discover hides Application wallpapers, which cannot run, and mature ones unless you tick **Show mature**. `waller workshop` still opens the Workshop in Steam.
 
 ## Your own wallpapers, without the Workshop
 
@@ -102,14 +120,14 @@ An added picture becomes a normal scene, in `~/.local/share/waller/wallpapers`, 
 
 ## Privacy
 
-Waller has no telemetry. It uses the internet in two cases only: a web wallpaper loads something itself, or your music player gives a web address for its cover art. A small server listens on `127.0.0.1` with a random address, to hand settings and sound levels to web wallpapers. Workshop scenes and web wallpapers contain scripts by their authors, so install the ones you trust.
+Waller has no telemetry. It uses the internet in three cases only: a web wallpaper loads something itself, your music player gives a web address for its cover art, or you open Discover, which asks Steam for search results and loads their preview pictures. A small server listens on `127.0.0.1` with a random address, to hand settings and sound levels to web wallpapers. Workshop scenes and web wallpapers contain scripts by their authors, so install the ones you trust.
 
 ## How it fits together
 
 | Path | Purpose |
 | --- | --- |
 | `src/` | `waller-scene`, the C++ renderer: packages, textures, shader translation, scenes, particles, scripts, sound |
-| `wallerlib/` | Background service, command line and picker window, in Python |
+| `wallerlib/` | Background service, command line, picker window and Discover page, in Python |
 | `plasma/` | Plasma wallpaper type; it receives pictures through PipeWire |
 | `data/` | The JavaScript for web wallpapers and the KWin pointer script |
 | `tests/` | `python3 -m unittest discover tests`, and the checks GitHub runs on each distribution |
