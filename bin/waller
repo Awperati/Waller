@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts Waller from wherever it is installed.
+root=$(dirname "$(dirname "$(readlink -f "$0")")")
+PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec python3 -m wallerlib.cli "$@"

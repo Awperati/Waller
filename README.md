@@ -1,0 +1,118 @@
+# Waller
+
+Plays [Wallpaper Engine](https://www.wallpaperengine.io) wallpapers on the Linux desktop. It is a native program: no Wine, no Proton, no Windows code.
+
+It reads the wallpapers you subscribed to in the Steam Workshop, the ones that come with Wallpaper Engine, and your own files.
+
+> Waller is a separate project. It is not made or endorsed by the makers of Wallpaper Engine. You need your own copy of Wallpaper Engine: scene wallpapers use its shared files, and none of them are included here.
+
+## What works
+
+| Part | State |
+| --- | --- |
+| Scene wallpapers | Layers, effects, particles, 3D models, puppets, text, sounds, SceneScript, user settings |
+| Video wallpapers | Any format your ffmpeg reads, decoded on the graphics card where possible |
+| Web wallpapers | Settings, audio, media and random-file functions of the Wallpaper Engine web API |
+| Presets | Yes, when the wallpaper they build on is installed |
+| Reacts to | Sound, the music that is playing (with cover art), mouse movement and clicks |
+| Desktop | One wallpaper per monitor, playlists, pausing behind fullscreen or maximized windows, desktop icons stay usable |
+
+### Known gaps
+
+- Application wallpapers are Windows programs, so they cannot run.
+- Scenes do not yet draw shadows, volumetric light, fur or ambient occlusion.
+- Bloom can look slightly weaker than in Wallpaper Engine.
+- Web wallpapers can be muted, but have no volume control. In Plasma they receive simulated mouse events, so CSS `:hover` styles and scrolling do not react.
+- RGB keyboard lighting, the screensaver and the wallpaper editor are not included.
+- GNOME has no way to show a live wallpaper, so it is not supported.
+- Only AMD graphics have been tested. It needs OpenGL 4.6.
+
+## Desktops
+
+- **KDE Plasma 6 on Wayland**: through a Plasma wallpaper type, so icons, widgets and menus keep working.
+- **Desktops with the layer-shell protocol** (Sway, Hyprland, river, Wayfire and others): directly on the wallpaper layer. Here the mouse only reaches the wallpaper where no window covers it, and only the battery rule pauses it. This path was tested in KWin, not yet in each of those desktops.
+
+## Install
+
+```bash
+git clone https://github.com/Awperati/waller.git
+```
+```bash
+cd waller && ./install.sh
+```
+
+It installs for your user only, under `~/.local`. Remove it with `./install.sh --uninstall`.
+
+You need these at run time: Python 3 with `dbus-python`, `PyGObject`, `Pillow` and `PySide6` (with WebEngine), `ffmpeg`, `libepoxy`, `shaderc`, `lz4`, `libpng`, `libjpeg`, `freetype`, `harfbuzz`, `fontconfig`, PipeWire and `libjavascriptcoregtk-4.1`.
+
+To build you need either
+
+- `g++`, `meson`, `ninja`, `wayland-scanner`, `wayland-protocols` and the development files of the libraries above, or
+- the Flatpak developer kit, which `build.sh` uses by itself when no compiler is found: `flatpak install flathub org.freedesktop.Sdk//26.08`
+
+If your ffmpeg has no H.264 decoder, as on Fedora, Waller borrows the one from an installed Flatpak runtime.
+
+## Use
+
+Open **Waller** from the application menu, pick a wallpaper and press **Use this wallpaper**. Or use the command line:
+
+```bash
+waller list
+```
+```bash
+waller set "Neon Sunset" --monitor DP-1
+```
+```bash
+waller settings "Neon Sunset"
+```
+```bash
+waller stop
+```
+
+`waller stop` also puts your old Plasma background back. `waller --help` shows everything else, such as playlists and options.
+
+## Wallpapers from the Workshop
+
+Install Wallpaper Engine in Steam (turn on Steam Play for it; it never has to run) and subscribe to wallpapers. **Open Workshop** in the window, or `waller workshop`, takes you there. Waller finds them in every Steam library, and reads `scene.pkg` packages directly.
+
+## Your own wallpapers, without the Workshop
+
+Nothing is uploaded. Use **Add your own**, drag files onto the window, or:
+
+```bash
+waller add ~/Videos/rain.mp4
+```
+```bash
+waller add ~/Wallpapers
+```
+```bash
+waller folder add ~/Wallpapers
+```
+
+`add` copies files into Waller. `folder add` watches a folder and leaves the files where they are. Both accept:
+
+- videos and animated GIFs, and pictures
+- folders with an `index.html`, or a single HTML file
+- Wallpaper Engine projects (a folder with `project.json`), `scene.pkg` files, and zips of either
+
+An added picture becomes a normal scene, in `~/.local/share/waller/wallpapers`, that you can edit by hand.
+
+## Privacy
+
+Waller has no telemetry. It uses the internet in two cases only: a web wallpaper loads something itself, or your music player gives a web address for its cover art. A small server listens on `127.0.0.1` with a random address, to hand settings and sound levels to web wallpapers. Workshop scenes and web wallpapers contain scripts by their authors, so install the ones you trust.
+
+## How it fits together
+
+| Path | Purpose |
+| --- | --- |
+| `src/` | `waller-scene`, the C++ renderer: packages, textures, shader translation, scenes, particles, scripts, sound |
+| `wallerlib/` | Background service, command line and picker window, in Python |
+| `plasma/` | Plasma wallpaper type; it receives pictures through PipeWire |
+| `data/` | The JavaScript for web wallpapers and the KWin pointer script |
+| `tests/` | `python3 -m unittest discover tests` |
+
+`waller-shot`, also built, draws a wallpaper to a PNG without a desktop, which is handy when reporting a wallpaper that looks wrong.
+
+## Licence
+
+[MIT](LICENSE). The shortened layer-shell protocol in `proto/` keeps its own notice.

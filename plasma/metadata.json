@@ -1,0 +1,5 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": { "Id": "org.waller.wallpaper", "Name": "Waller", "Description": "Plays Wallpaper Engine wallpapers", "Icon": "preferences-desktop-wallpaper", "License": "MIT", "Version": "0.1.0" },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

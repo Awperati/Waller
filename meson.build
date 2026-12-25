@@ -1,0 +1,18 @@
+project('waller', ['cpp', 'c'], version: '0.1.0', default_options: ['cpp_std=c++20', 'buildtype=release', 'warning_level=1', 'b_ndebug=false'])
+deps = []
+foreach d : ['epoxy', 'egl', 'shaderc', 'liblz4', 'libpng', 'libjpeg', 'freetype2', 'harfbuzz', 'fontconfig', 'wayland-client', 'wayland-egl', 'libpulse-simple', 'dbus-1', 'libpipewire-0.3', 'gbm', 'libdrm', 'threads', 'dl']
+  deps += dependency(d)
+endforeach
+common = static_library('common', 'src/util.cpp', 'src/vfs.cpp', 'src/texture.cpp', 'src/shader.cpp', 'src/egl.cpp', dependencies: deps)
+executable('waller-shadertest', 'src/shadertest.cpp', link_with: common, dependencies: deps)
+scene = static_library('scene', 'src/scene.cpp', 'src/material.cpp', 'src/model.cpp', 'src/particles.cpp', 'src/text.cpp', 'src/script.cpp', 'src/sound.cpp', dependencies: deps)
+executable('waller-shot', 'src/shot.cpp', link_with: [scene, common], dependencies: deps)
+
+wp = dependency('wayland-protocols').get_variable('pkgdatadir')
+scanner = find_program('wayland-scanner')
+protos = []
+foreach p : [['xdg-shell', wp / 'stable/xdg-shell/xdg-shell.xml'], ['viewporter', wp / 'stable/viewporter/viewporter.xml'], ['fractional-scale-v1', wp / 'staging/fractional-scale/fractional-scale-v1.xml'], ['wlr-layer-shell', 'proto/wlr-layer-shell-unstable-v1.xml']]
+  protos += custom_target(p[0] + '-h', input: p[1], output: p[0] + '-client.h', command: [scanner, 'client-header', '@INPUT@', '@OUTPUT@'])
+  protos += custom_target(p[0] + '-c', input: p[1], output: p[0] + '-protocol.c', command: [scanner, 'private-code', '@INPUT@', '@OUTPUT@'])
+endforeach
+executable('waller-scene', 'src/main.cpp', 'src/wayland.cpp', 'src/stream.cpp', protos, link_with: [scene, common], dependencies: deps, install: true)
