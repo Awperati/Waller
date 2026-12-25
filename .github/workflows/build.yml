@@ -11,7 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - { name: Install what is needed, run: apt-get update -q && ./deps.sh -y --build && apt-get install -y -q binutils cmake git ca-certificates, shell: bash }
-      - { name: Make the download, run: bash tests/ci/run.sh package.sh, env: { TITLE: portable } }
+      - { uses: actions/cache@v4, with: { path: /tmp/shaderc, key: "shaderc-debian12-${{ hashFiles('package.sh') }}" } }
+      - { name: Make the download, run: bash tests/ci/run.sh package.sh, env: { TITLE: portable, SHADERC_CACHE: /tmp/shaderc } }
       - { uses: actions/upload-artifact@v5, with: { name: portable, path: dist/ } }
   compiled:
     runs-on: ubuntu-latest
